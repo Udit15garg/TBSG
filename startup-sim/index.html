@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Startup Simulator — Founder Cockpit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080b11; --panel:#0f141d; --panel2:#141b27; --line:#222d3f; --line2:#2e3c52;
+    --ink:#d7dfec; --dim:#7a8699; --faint:#525d70;
+    --cash:#37d59b; --focus:#f5b13d; --accent:#39c2f0; --accentd:#1a7fa8;
+    --warn:#f59e0b; --bad:#ef5350; --good:#37d59b; --crisis:#ff5d5d; --violet:#9a8cf0;
+    --mono:'IBM Plex Mono',ui-monospace,monospace; --disp:'Chakra Petch',var(--mono);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:
+     radial-gradient(1200px 600px at 80% -10%, #122033 0%, transparent 55%),
+     radial-gradient(900px 500px at -10% 110%, #161226 0%, transparent 50%),
+     var(--bg);
+    color:var(--ink); font-family:var(--mono); font-size:13px; line-height:1.45;}
+  body{padding:18px; -webkit-font-smoothing:antialiased;}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px);}
+  .wrap{max-width:1200px;margin:0 auto;}
+  h1,h2,h3,.disp{font-family:var(--disp);letter-spacing:.04em;margin:0;}
+  .dim{color:var(--dim)} .faint{color:var(--faint)}
+
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));
+    padding:11px 15px;border-radius:10px;}
+  .logo{font-family:var(--disp);font-weight:700;font-size:18px;letter-spacing:.06em;}
+  .logo b{color:var(--accent)}
+  .co{font-size:12px;color:var(--dim);}
+  .co b{color:var(--ink);font-weight:600}
+  .prodtag{font-size:11px;color:var(--violet);border:1px solid #2c2a4a;background:#15132a;padding:2px 8px;border-radius:6px;font-weight:600}
+  .month{font-family:var(--disp);font-weight:700;font-size:15px;}
+  .ticker{display:inline-flex;gap:5px;align-items:center;margin-left:8px;vertical-align:middle}
+  .wk{width:20px;height:6px;border-radius:3px;background:var(--line);transition:background .15s}
+  .wk.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .spacer{margin-left:auto}
+  .pill{font-family:var(--disp);font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;
+    border:1px solid var(--line2);text-transform:uppercase;letter-spacing:.1em;}
+  .pill.ok{color:var(--good);border-color:#1e5e44;background:#0c2018}
+  .pill.warn{color:var(--warn);border-color:#6b4a13;background:#211806}
+  .pill.bad{color:var(--bad);border-color:#6b2424;background:#210d0d}
+  .tbtn{font-family:var(--disp);font-size:11px;font-weight:600;letter-spacing:.06em;padding:6px 10px;border-radius:7px;
+    border:1px solid var(--line2);background:var(--panel2);color:var(--dim);cursor:pointer}
+  .tbtn:hover{color:var(--ink);border-color:var(--accent)}
+  .seed{font-size:11px;color:var(--faint);cursor:pointer}
+  .seed b{color:var(--dim)}
+
+  .views{display:flex;gap:8px;margin:14px 0 12px;flex-wrap:wrap}
+  .view{font-family:var(--disp);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+    padding:9px 18px;border:1px solid var(--line);border-radius:9px;cursor:pointer;color:var(--dim);background:var(--panel)}
+  .view.on{color:var(--ink);border-color:var(--accentd);background:linear-gradient(180deg,#15212f,var(--panel2));box-shadow:0 0 0 1px #143047 inset}
+  .view .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:middle}
+
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0 0 14px;}
+  @media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 11px;position:relative;overflow:hidden}
+  .kpi .lbl{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
+  .kpi .val{font-family:var(--disp);font-weight:700;font-size:18px;margin-top:3px;line-height:1.1}
+  .kpi .sub{font-size:10px;color:var(--faint);margin-top:1px}
+  .kpi .edge{position:absolute;left:0;top:0;bottom:0;width:3px}
+  .kpi.cash .val{color:var(--cash)} .kpi.cash{border-color:#15402f} .kpi.cash .edge{background:var(--cash)}
+  .kpi.focus .val{color:var(--focus)} .kpi.focus{border-color:#4a3812} .kpi.focus .edge{background:var(--focus)}
+  .kpi.price .val{color:var(--violet)}
+  .bar{height:4px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}
+  .bar > i{display:block;height:100%;background:var(--accent)}
+  .bar.prod > i{background:linear-gradient(90deg,#39c2f0,#37d59b)}
+  .bar.comp > i{background:linear-gradient(90deg,#f59e0b,#ef5350)}
+  .bar.mkt > i{background:linear-gradient(90deg,#7a8699,#37d59b)}
+
+  .grid{display:grid;grid-template-columns:1.05fr 1fr;gap:14px;align-items:start}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:14px 15px;margin-bottom:14px}
+  .card > h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);
+    display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .card > h3 .tag{margin-left:auto;font-size:10px;color:var(--dim);font-family:var(--mono);letter-spacing:.04em;text-transform:none}
+
+  .fmeter{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .fmeter .num{font-family:var(--disp);font-weight:700;font-size:14px}
+  .fmeter .num b{color:var(--focus)}
+  .fmeter .track{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden;position:relative}
+  .fmeter .track .used{height:100%;background:var(--focus)}
+  .fmeter .track .rsv{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#2a3650 0 4px,#222d3f 4px 8px)}
+  .freserve{font-size:10.5px;color:var(--faint);margin-bottom:10px}
+  .freserve b{color:var(--violet)}
+  .domrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+  .domrow:first-of-type{border-top:none}
+  .domrow .dn{flex:1}
+  .domrow .dn .nm{font-family:var(--disp);font-weight:600;font-size:12.5px;letter-spacing:.05em}
+  .domrow .dn .meta{font-size:10px;color:var(--faint)}
+  .domrow .dn .meta .cov{color:var(--good)}
+  .stepper{display:flex;align-items:center;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+  .stepper button{width:26px;height:26px;border:none;background:var(--panel2);color:var(--ink);font-family:var(--disp);font-size:15px;cursor:pointer;line-height:1}
+  .stepper button:hover{background:#1d2636}
+  .stepper button:disabled{color:var(--faint);cursor:not-allowed}
+  .stepper .v{width:30px;text-align:center;font-family:var(--disp);font-weight:700}
+  .stepper.amber .v{color:var(--focus)}
+
+  .field{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .field label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);width:90px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+  .field .amt{font-family:var(--disp);font-weight:700;width:92px;text-align:right}
+  .pricewrap{border:1px solid var(--line2);border-radius:8px;padding:9px 11px;margin-top:6px;background:var(--panel2)}
+  .pricewrap .row{display:flex;align-items:center;gap:10px}
+  .pricewrap .pv{font-family:var(--disp);font-weight:700;font-size:18px;color:var(--violet);width:92px;text-align:right}
+  .pricewrap .note{font-size:10px;color:var(--faint);margin-top:5px}
+  .pricewrap input[type=range]{accent-color:var(--violet)}
+
+  .go{width:100%;margin-top:14px;padding:13px;border:none;border-radius:9px;cursor:pointer;
+    font-family:var(--disp);font-weight:700;font-size:15px;letter-spacing:.12em;text-transform:uppercase;
+    color:#04140d;background:linear-gradient(180deg,#46e6a8,#28b681);box-shadow:0 0 0 1px #1c8a63 inset,0 8px 22px -10px #28b681}
+  .go:hover{filter:brightness(1.06)} .go:active{transform:translateY(1px)} .go:disabled{opacity:.5;cursor:not-allowed}
+
+  .item{border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:8px;background:var(--panel2)}
+  .item .top{display:flex;align-items:baseline;gap:8px}
+  .item .role{font-family:var(--disp);font-weight:600;font-size:12.5px}
+  .item .price{margin-left:auto;color:var(--cash);font-weight:600}
+  .item .meta{font-size:10.5px;color:var(--dim);margin-top:3px}
+  .item.fired{opacity:.55}
+  .item.fired .role{text-decoration:line-through}
+  .reveal-box{margin-top:6px;padding:6px 8px;border:1px solid #244a66;border-radius:6px;background:#0b1722;font-size:10.5px}
+  .reveal-box .tr{color:var(--accent)}
+  .offerbox{margin-top:7px;padding:7px 9px;border:1px solid var(--line2);border-radius:7px;background:var(--panel)}
+  .offerbox .row{display:flex;align-items:center;gap:8px}
+  .offerbox .lbl{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);width:54px}
+  .offerbox .sv{font-family:var(--disp);font-weight:700;width:78px;text-align:right}
+  .offerbox input[type=range]{accent-color:var(--focus)}
+  .accept{font-size:10.5px;margin-top:5px}
+  .accept b{font-family:var(--disp)}
+  .accept .hi{color:var(--good)} .accept .mid{color:var(--warn)} .accept .lo{color:var(--bad)}
+  .band{font-size:9.5px;padding:1px 6px;border-radius:4px;border:1px solid var(--line2);text-transform:uppercase;letter-spacing:.08em}
+  .band.High{color:#5be0a0;border-color:#1e5e44} .band.Solid{color:#7fbce8;border-color:#244a66} .band.Risky{color:#e8a35b;border-color:#664122}
+  .btns{display:flex;gap:6px;margin-top:7px}
+  .mini{flex:1;padding:5px 9px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);
+    font-family:var(--disp);font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.05em}
+  .mini:hover{border-color:var(--accent);color:var(--accent)}
+  .mini.on{background:#0c2018;border-color:#1e5e44;color:var(--good)}
+  .mini.iv.on{background:#211806;border-color:#6b4a13;color:var(--focus)}
+  .mini.buy.on{background:#102032;border-color:#244a66;color:var(--accent)}
+  .mini.fire{flex:0 0 auto;padding:4px 10px}
+  .mini.fire.on{background:#210d0d;border-color:#6b2424;color:var(--bad)}
+  .mini:disabled{opacity:.45;cursor:not-allowed}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tab{font-family:var(--disp);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    padding:6px 12px;border:1px solid var(--line);border-radius:7px;cursor:pointer;color:var(--dim)}
+  .tab.on{color:var(--ink);border-color:var(--line2);background:var(--panel2)}
+  .hideblk{display:none}
+
+  .log{max-height:330px;overflow:auto}
+  .entry{border-top:1px solid var(--line);padding:9px 0}
+  .entry:first-child{border-top:none}
+  .entry .h{display:flex;gap:8px;align-items:baseline}
+  .entry .m{font-family:var(--disp);font-weight:700;color:var(--accent)}
+  .entry .st{font-size:10px;color:var(--dim);margin-left:auto}
+  .entry .nums{font-size:11.5px;margin-top:3px}
+  .delta.up{color:var(--good)} .delta.down{color:var(--bad)}
+  .note{font-size:11px;color:var(--dim);margin-top:2px;padding-left:10px;border-left:1px solid var(--line2)}
+  .evline{font-size:11px;margin-top:3px;color:var(--warn)}
+  .reveal{font-size:11px;margin-top:2px;color:var(--accent)}
+
+  /* report */
+  .repgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media(max-width:820px){.repgrid{grid-template-columns:1fr}}
+  .rsec h4{font-family:var(--disp);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+  .rrow{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #18212e;font-size:12px}
+  .rrow .k{color:var(--dim)} .rrow .v{font-family:var(--disp);font-weight:600}
+  .funnel{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+  .fstage{position:relative;height:26px;border-radius:5px;background:#13202e;overflow:hidden;display:flex;align-items:center}
+  .fstage > i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#1a7fa8,#39c2f0);opacity:.5}
+  .fstage .ftxt{position:relative;padding:0 10px;font-size:11px;display:flex;justify-content:space-between;width:100%}
+  .fstage .ftxt b{font-family:var(--disp)}
+  .verdict{margin-top:4px}
+  .verdict .g,.verdict .b{font-size:11.5px;padding:5px 9px;border-radius:6px;margin-bottom:5px}
+  .verdict .g{border-left:2px solid var(--good);background:#0c1a14;color:#a7e8cc}
+  .verdict .b{border-left:2px solid var(--bad);background:#1c0f0f;color:#f0b4b4}
+  .deltaup{color:var(--good)} .deltadn{color:var(--bad)} .deltaflat{color:var(--faint)}
+
+  /* statements */
+  .fwrap{overflow-x:auto}
+  table.fin{border-collapse:collapse;width:100%;font-size:11.5px;min-width:520px}
+  table.fin th,table.fin td{padding:5px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #18212e}
+  table.fin th{font-family:var(--disp);font-weight:600;color:var(--dim);font-size:10px;letter-spacing:.08em;text-transform:uppercase;position:sticky;top:0;background:var(--panel)}
+  table.fin th.lab,table.fin td.lab{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1}
+  table.fin td.lab{color:var(--ink)}
+  table.fin tr.head td{font-family:var(--disp);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding-top:9px;border-bottom:none}
+  table.fin tr.sub td{font-family:var(--disp);font-weight:700;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+  table.fin tr.net td{font-family:var(--disp);font-weight:700;border-top:2px solid var(--line2)}
+  table.fin tr.pct td{color:var(--dim);font-size:10.5px}
+  table.fin td.indent{padding-left:22px;color:var(--dim);text-align:left}
+  table.fin .pos{color:var(--good)} table.fin .neg{color:var(--bad)}
+  table.fin td.totcol,table.fin th.totcol{color:var(--accent)}
+
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media(max-width:760px){.metrics{grid-template-columns:repeat(2,1fr)}}
+  .metric{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--panel2)}
+  .metric .lbl{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .metric .val{font-family:var(--disp);font-weight:700;font-size:17px;margin-top:2px}
+  .metric .sub{font-size:10px;color:var(--faint)}
+  .metric .val.good{color:var(--good)} .metric .val.warn{color:var(--warn)} .metric .val.bad{color:var(--bad)}
+  .chartbox{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel2)}
+  .legend{display:flex;gap:14px;font-size:10.5px;margin-top:6px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:5px;color:var(--dim)}
+  .legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+
+  .scrim{position:fixed;inset:0;background:rgba(4,7,12,.78);display:none;align-items:center;justify-content:center;z-index:50;padding:18px;backdrop-filter:blur(3px)}
+  .scrim.on{display:flex}
+  .modal{max-width:460px;width:100%;border:1px solid var(--line2);border-radius:12px;background:linear-gradient(180deg,var(--panel2),var(--panel));padding:18px;box-shadow:0 30px 80px -20px #000;max-height:90vh;overflow:auto}
+  .modal.wide{max-width:680px}
+  .modal .sev{font-family:var(--disp);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+  .sev.Crisis{color:var(--crisis)} .sev.Urgent{color:var(--warn)} .sev.Inbox{color:var(--accent)}
+  .evq{font-size:10px;color:var(--faint);float:right;letter-spacing:.1em}
+  .modal h2{font-size:17px;margin:6px 0 8px}
+  .modal p{color:var(--dim);font-size:12px;margin:0 0 14px}
+  .choice{width:100%;text-align:left;border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-family:var(--mono);font-size:12px}
+  .choice:hover{border-color:var(--accent)}
+  .choice .ef{display:block;font-size:10.5px;color:var(--faint);margin-top:3px}
+  .choice.locked{opacity:.45;cursor:not-allowed}
+  .choice .lock{color:var(--focus);font-size:10px}
+  .choice.cond{border-color:#1e5e44} .choice.cond .ef{color:var(--good)}
+  .endcard{max-width:520px}
+  .score{font-family:var(--disp);font-weight:700;font-size:54px;line-height:1}
+  .scbreak{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin:14px 0}
+  .scbreak .r{display:flex;align-items:center;gap:8px;font-size:11px}
+  .scbreak .r .nm{width:96px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+  .scbreak .r .bar{flex:1;margin:0}
+  .btnrow{display:flex;gap:8px}
+  .btn{flex:1;padding:11px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);font-family:var(--disp);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px;cursor:pointer}
+  .btn.primary{background:linear-gradient(180deg,#46e6a8,#28b681);color:#04140d;border:none}
+  .btn:hover{filter:brightness(1.08)}
+  input.txt,select{font-family:var(--mono);background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:6px 9px}
+  .hint{font-size:11px;color:var(--faint);margin-top:10px}
+  .chk{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);margin-top:10px;cursor:pointer}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line2);
+    color:var(--ink);padding:9px 16px;border-radius:8px;font-size:12px;z-index:80;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.on{opacity:1}
+  /* ---- mobile ---- */
+  @media(max-width:680px){
+    body{padding:10px}
+    header{gap:8px;padding:9px 11px}
+    .logo{font-size:16px}
+    .co{font-size:11px}
+    .prodtag{font-size:10px}
+    .month{font-size:13px}
+    .views .view{padding:9px 10px;font-size:11px;flex:1;text-align:center}
+    .kpi .val{font-size:16px}
+    .stepper button{width:34px;height:34px;font-size:19px}
+    .stepper .v{width:34px}
+    .mini{padding:9px 8px;font-size:12px}
+    .tbtn{padding:7px 9px}
+    input[type=range]{height:28px}
+    .go{padding:15px;position:sticky;bottom:8px;z-index:30;box-shadow:0 0 0 1px #1c8a63 inset,0 -3px 16px rgba(0,0,0,.55),0 8px 22px -10px #28b681}
+    .modal{padding:14px}
+    .modal.wide{max-width:100%}
+    .repgrid{grid-template-columns:1fr}
+    .metrics{grid-template-columns:repeat(2,1fr)}
+    table.fin th,table.fin td{padding:5px 7px;font-size:11px}
+    .offerbox input[type=range]{height:24px}
+  }
+  @media(max-width:420px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .logo{font-size:15px}
+    .pill{font-size:10px;padding:3px 7px}
+    .metrics{grid-template-columns:1fr}
+    .item .top{flex-wrap:wrap;gap:5px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">STARTUP<b>SIM</b></div>
+    <div class="co">FOUNDER: <b id="hFounder">You</b> · <b id="hCompany">Acme</b></div>
+    <span class="prodtag" id="hProd">B2B SaaS · $400/mo</span>
+    <div class="month">MONTH <span id="hMonth">0</span>
+      <span class="ticker" id="ticker"><i class="wk"></i><i class="wk"></i><i class="wk"></i><i class="wk"></i></span>
+    </div>
+    <span class="spacer"></span>
+    <span class="pill ok" id="hStatus">Pre-traction</span>
+    <span class="pill ok" id="hRisk">Risk: Low</span>
+    <button class="tbtn" id="saveBtn">Save</button>
+    <button class="tbtn" id="loadBtn">Load</button>
+    <button class="tbtn" id="newBtn">New</button>
+    <span class="seed" id="hSeed" title="click to copy">seed <b>—</b></span>
+  </header>
+
+  <div class="views">
+    <div class="view on" data-view="operate">Operate</div>
+    <div class="view" data-view="report">Month Report</div>
+    <div class="view" data-view="financials">Financials</div>
+    <div class="view" data-view="equity">Equity</div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <!-- OPERATE -->
+  <div id="vOperate">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h3>Plan This Month <span class="tag" id="planTag">allocate focus, set price &amp; spend, then commit</span></h3>
+          <div class="fmeter">
+            <span class="num">FOCUS <b id="fUsed">0</b> / <span id="fMax">10</span></span>
+            <div class="track"><i class="used" id="fFill" style="width:0%"></i><i class="rsv" id="fRsv" style="left:0%;width:0%"></i></div>
+          </div>
+          <div class="freserve">Unspent focus becomes your <b>reserve</b> for handling mid-month events in person.</div>
+          <div id="domains"></div>
+          <div class="pricewrap">
+            <div class="row"><label style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);width:90px">Price / seat</label>
+              <input type="range" id="price" min="0" max="100" step="1" value="50"><span class="pv" id="priceVal">$400</span></div>
+            <div class="note" id="priceNote"></div>
+          </div>
+          <div class="field">
+            <label>Marketing</label>
+            <input type="range" id="mkt" min="0" max="20000" step="500" value="0">
+            <span class="amt" id="mktAmt">$0</span>
+          </div>
+          <button class="go" id="startBtn">▶ Start Month</button>
+        </div>
+        <div class="card">
+          <h3>Team <span class="tag" id="teamTag">0 active</span></h3>
+          <div id="team"></div>
+        </div>
+        <div class="card" id="companyCard">
+          <h3>Company &amp; Equity <span class="tag" id="coTag"></span></h3>
+          <div id="companyBody"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="tabs">
+            <div class="tab on" data-tab="pool">Hiring Pool</div>
+            <div class="tab" data-tab="shop">Marketplace</div>
+          </div>
+          <div id="poolBlk"></div>
+          <div id="shopBlk" class="hideblk"></div>
+        </div>
+        <div class="card">
+          <h3>Month Log</h3>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="opHint"></div>
+  </div>
+
+  <!-- MONTH REPORT -->
+  <div id="vReport" style="display:none">
+    <div class="card"><div id="reportBody"></div></div>
+  </div>
+
+  <!-- EQUITY -->
+  <div id="vEquity" style="display:none">
+    <div class="card">
+      <h3>Equity &amp; Cap Table <span class="tag" id="eqTag"></span></h3>
+      <div id="equityBody"></div>
+    </div>
+  </div>
+
+  <!-- FINANCIALS -->
+  <div id="vFinancials" style="display:none">
+    <div class="card">
+      <h3>SaaS Metrics <span class="tag">current month · investor lens</span></h3>
+      <div class="metrics" id="metrics"></div>
+    </div>
+    <div class="card">
+      <h3>Trajectory <span class="tag">each series scaled to its own range</span></h3>
+      <div class="chartbox"><div id="chart"></div>
+        <div class="legend">
+          <span><i style="background:var(--cash)"></i>Cash</span>
+          <span><i style="background:var(--accent)"></i>MRR</span>
+          <span><i style="background:var(--violet)"></i>Product readiness</span>
+          <span><i style="background:var(--bad)"></i>Net income</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Profit &amp; Loss <span class="tag" id="plTag">monthly · USD</span></h3>
+      <div class="fwrap" id="plTable"></div>
+      <div class="hint">SaaS-structured: customer-success salaries and reliability tooling sit in cost of revenue; engineering is R&amp;D. Operating income equals the engine's monthly net P&amp;L. Exceptional &amp; one-time items capture event cash, severance, and one-off campaigns.</div>
+    </div>
+    <div class="card">
+      <h3>Cash Flow Statement <span class="tag" id="cfTag">indirect method · USD</span></h3>
+      <div class="fwrap" id="cfTable"></div>
+      <div class="hint">Operating cash flow equals net income (cash basis, no non-cash items). Tooling setup is capitalised as investing; investor injections appear under financing. Closing cash reconciles exactly to the cockpit balance.</div>
+    </div>
+  </div>
+
+  <div class="hint" id="bottomNote"></div>
+</div>
+
+<div class="scrim" id="evScrim"><div class="modal" id="evModal"></div></div>
+<div class="scrim" id="repScrim"><div class="modal wide" id="repModal"></div></div>
+<div class="scrim" id="endScrim"><div class="modal endcard" id="endModal"></div></div>
+<div class="scrim" id="newScrim"><div class="modal" id="newModal"></div></div>
+<div class="scrim" id="fundScrim"><div class="modal" id="fundModal"></div></div>
+<div class="scrim" id="cofScrim"><div class="modal" id="cofModal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   ENGINE — serializable JS port of startup_sim.py + v3 systems.
+===================================================================== */
+const DOMAINS=["ENGINEERING","SALES","MARKETING","SUCCESS","OPS"];
+const ARCHETYPES={
+  b2b:{name:"B2B SaaS",price:400,churn_mult:1.0,infra:1.5,win_mult:1.0,qual:0.45,readiness0:30,blurb:"Mid-market seats"},
+  prosumer:{name:"Prosumer SaaS",price:90,churn_mult:1.6,infra:0.5,win_mult:1.5,qual:0.6,readiness0:35,blurb:"Self-serve, high volume"},
+  enterprise:{name:"Enterprise SaaS",price:1600,churn_mult:0.55,infra:5,win_mult:0.55,qual:0.3,readiness0:25,blurb:"Few big logos, heavy sales"},
+};
+const DIFFICULTY={
+  easy:{start_cash:400000,base_focus:12,competitor_start:10,comp_growth:0.30,market_vol:2.0,churn_base:0.025,evp:[0.45],infra_extra:0,readiness_bonus:25},
+  standard:{start_cash:300000,base_focus:10,competitor_start:20,comp_growth:0.60,market_vol:4.0,churn_base:0.030,evp:[0.60,0.32],infra_extra:0.4,readiness_bonus:0},
+  hard:{start_cash:220000,base_focus:9,competitor_start:32,comp_growth:1.05,market_vol:7.0,churn_base:0.040,evp:[0.72,0.46,0.26],infra_extra:1.0,readiness_bonus:-12},
+};
+const LAUNCH_FLOOR=50,WIN_RATE_BASE=0.28,CPL=50,FIXED_OPEX=6000,INFRA_FIXED=2000,PAYMENT_RATE=0.029,
+  CHURN_CAP_NORMAL=0.10,CHURN_CAP_CRISIS=0.20,PRICE_ELASTICITY=0.7;
+const FOUNDER_CONV={ENGINEERING:2.5,SALES:7,MARKETING:28,SUCCESS:10,OPS:5};
+
+const ROLE_TEMPLATES={
+  eng_junior:{role:"Junior Engineer",domain:"ENGINEERING",level:"Junior",salary:6000,capacity:6,debt_per_month:1.5},
+  eng_mid:{role:"Engineer",domain:"ENGINEERING",level:"Mid",salary:9500,capacity:11,debt_per_month:1.0},
+  eng_senior:{role:"Senior Engineer",domain:"ENGINEERING",level:"Senior",salary:15000,capacity:18,debt_per_month:0.4},
+  sales_rep:{role:"Account Executive",domain:"SALES",level:"Mid",salary:8500,capacity:42},
+  marketer:{role:"Growth Marketer",domain:"MARKETING",level:"Mid",salary:8500,capacity:130,brand_per_month:1.2},
+  cs_rep:{role:"Support Specialist",domain:"SUCCESS",level:"Junior",salary:5500,capacity:60},
+  cs_lead:{role:"CS Lead",domain:"SUCCESS",level:"Senior",salary:9500,capacity:90,churn_relief:0.015},
+  ops_lead:{role:"Ops / Finance Lead",domain:"OPS",level:"Senior",salary:9500,capacity:25,legal_relief:true},
+};
+const ROLE_BY_NAME={};Object.values(ROLE_TEMPLATES).forEach(t=>ROLE_BY_NAME[t.role]=t);
+const CANDIDATE_TEMPLATES=[
+  ["c_eng_rock","eng_senior",1.30,1.15,0.85,0.20,1.10,["10x","low_ego"],1],
+  ["c_eng_solid","eng_mid",1.05,1.00,0.75,0.30,1.00,[],0],
+  ["c_eng_cheap","eng_junior",0.80,0.90,0.60,0.45,0.85,["needs_mentoring"],0],
+  ["c_eng_diva","eng_senior",1.20,0.55,0.40,0.55,1.25,["brilliant_jerk"],1],
+  ["c_sales_closer","sales_rep",1.25,0.95,0.70,0.35,1.15,["closer"],1],
+  ["c_sales_avg","sales_rep",0.95,1.00,0.80,0.25,1.00,[],0],
+  ["c_sales_dud","sales_rep",0.65,0.85,0.55,0.40,0.90,["all_talk"],0],
+  ["c_mkt_growth","marketer",1.20,1.05,0.75,0.30,1.10,["data_driven"],1],
+  ["c_mkt_avg","marketer",0.95,0.95,0.70,0.30,1.00,[],0],
+  ["c_cs_star","cs_lead",1.15,1.20,0.85,0.20,1.05,["customer_whisperer"],1],
+  ["c_cs_avg","cs_rep",1.00,1.00,0.75,0.30,1.00,[],0],
+  ["c_ops_steady","ops_lead",1.05,1.10,0.90,0.15,1.00,["reliable"],1],
+];
+const TRAIT_DESC={
+  "10x":"10x output — exceptional builder","low_ego":"Low ego — lifts the team",
+  "needs_mentoring":"Needs mentoring — slow ramp","brilliant_jerk":"Brilliant but toxic — culture risk",
+  "closer":"Natural closer — wins deals","all_talk":"All talk — underdelivers",
+  "data_driven":"Data-driven — efficient spend","customer_whisperer":"Customer whisperer — retention",
+  "reliable":"Reliable — very low attrition",
+};
+const TOOLS={
+  crm:{name:"CRM",category:"Tool",setup_cost:1000,monthly_cost:500,delay:1,effect:{sales_capacity_flat:20,pipeline_decay_relief:0.15},desc:"More sales throughput, slower pipeline decay.",fc:"SM"},
+  helpdesk:{name:"Helpdesk",category:"Tool",setup_cost:800,monthly_cost:400,delay:1,effect:{support_capacity_flat:40},desc:"More support capacity, protects CSAT.",fc:"COGS"},
+  monitoring:{name:"Monitoring & Alerting",category:"Tool",setup_cost:600,monthly_cost:300,delay:0,effect:{incident_damage_mult:0.4,uptime_floor:97},desc:"Halves outage/incident damage.",fc:"COGS"},
+  mkt_automation:{name:"Marketing Automation",category:"Tool",setup_cost:1200,monthly_cost:600,delay:1,effect:{marketing_efficiency_mult:1.25},desc:"+25% return on marketing spend.",fc:"SM"},
+  ci_cd:{name:"Dev Tooling / CI-CD",category:"Tool",setup_cost:1500,monthly_cost:500,delay:0,effect:{eng_efficiency_mult:1.15,debt_growth_mult:0.6},desc:"+15% eng output, slows tech-debt.",fc:"RND"},
+  growth_agency:{name:"Boutique Growth Agency",category:"Agency",setup_cost:0,monthly_cost:6000,delay:1,effect:{agency_leads:220,agency_variance:0.5,needs_product:55},desc:"Big but variable lead bump; weak if product is weak.",fc:"SM"},
+};
+/* EVENT SCHEMA — add new events by appending objects to this array.
+   { id:"unique_id", category:"Customer|Sales|Product|Employee|Market|Finance|Legal|Growth",
+     severity:"Inbox|Urgent|Crisis",            // Inbox events can recur; others fire once
+     title, desc,
+     trigger:{ min_month,min_customers,min_readiness,max_security,min_engineers,
+               min_tech_debt,min_brand,min_mrr,min_team,has_cofounder,
+               min_market,max_market,min_competitor },        // all optional gates
+     choices:[ { label, effects:{...}, requires:{...} } ],     // 2-3 choices
+     cond:{ label, requires:{...}, effects:{...} } }           // optional bonus choice if requires met
+   SUPPORTED effect keys (all optional, all numeric unless noted):
+     cash, financing            (cash in/out; financing also lands on the cash-flow financing line)
+     dilute (0-1) + _holder     (issue equity to a new cap-table holder named _holder)
+     customers                  (add/remove customers directly)
+     mrr_pct (e.g. 0.05)        (one-time % bump to this month's revenue)
+     churn_spike (e.g. 0.03)    (one-time churn add; negative reduces churn)
+     lead_bonus                 (extra raw leads this month)
+     csat, nps, brand, readiness, uptime, security, legal_risk, morale, tech_debt, market, competitor
+     focus_cost                 (founder reserve consumed if chosen)
+     lose_top_eng (bool), salary_bump_top_eng (0-1)
+   requires/cond keys: role(eng_senior..), tool(crm..), domain_staffed(ENGINEERING..),
+     min_readiness, min_csat, has_cofounder. */
+const EVENTS=[
+  {id:"ev_customer_escalation",category:"Customer",severity:"Urgent",title:"Angry enterprise customer threatens to churn",
+   desc:"Your largest account hit repeated bugs and is escalating loudly.",trigger:{min_customers:15},
+   choices:[{label:"Apologise + 1 month credit",effects:{cash:-4000,csat:4,churn_spike:-0.01}},
+            {label:"Escalate to engineering",effects:{readiness:2,csat:2,focus_cost:1},requires:{domain_staffed:"ENGINEERING"}},
+            {label:"Delay / hope it passes",effects:{csat:-6,nps:-8,churn_spike:0.03}}],
+   cond:{label:"Let CS Lead own the recovery",requires:{role:"cs_lead"},effects:{csat:8,nps:5,churn_spike:-0.02}}},
+  {id:"ev_gov_contract",category:"Sales",severity:"Inbox",title:"Inbound interest from a large public-sector buyer",
+   desc:"A government agency wants a pilot — but procurement is heavy.",trigger:{min_readiness:55},
+   choices:[{label:"Pursue hard",effects:{mrr_pct:0.12,focus_cost:3,legal_risk:5},requires:{min_readiness:60}},
+            {label:"Light-touch follow up",effects:{mrr_pct:0.03,focus_cost:1}},
+            {label:"Pass — not ready",effects:{}}]},
+  {id:"ev_security_incident",category:"Legal",severity:"Crisis",title:"Security incident: credentials exposed",
+   desc:"A misconfiguration leaked customer data. The clock is ticking.",trigger:{min_customers:25,max_security:70},
+   choices:[{label:"Pay specialists to remediate now",effects:{cash:-18000,security:15,legal_risk:-5}},
+            {label:"Internal fix + disclosure",effects:{readiness:-3,security:8,csat:-4,focus_cost:2},requires:{domain_staffed:"ENGINEERING"}},
+            {label:"Downplay it",effects:{security:-5,legal_risk:20,nps:-12,churn_spike:0.05}}],
+   cond:{label:"Monitoring already contained it",requires:{tool:"monitoring"},effects:{cash:-5000,security:10,csat:-1}}},
+  {id:"ev_poach",category:"Employee",severity:"Urgent",title:"A competitor is poaching your strongest engineer",
+   desc:"Your best builder got a generous offer elsewhere.",trigger:{min_engineers:1},
+   choices:[{label:"Counter-offer (raise salary 20%)",effects:{salary_bump_top_eng:0.20,morale:3}},
+            {label:"Let them walk",effects:{lose_top_eng:true,morale:-5,readiness:-4}},
+            {label:"Promise growth, no raise",effects:{morale:-2}}]},
+  {id:"ev_viral_pr",category:"Market",severity:"Inbox",title:"A founder post unexpectedly goes viral",
+   desc:"Organic attention spiked. You can pour fuel on it.",trigger:{min_month:3},
+   choices:[{label:"Capitalise with a campaign",effects:{cash:-6000,brand:8,lead_bonus:250}},
+            {label:"Ride it organically",effects:{brand:4,lead_bonus:90}},
+            {label:"Ignore",effects:{brand:1}}]},
+  {id:"ev_outage",category:"Product",severity:"Crisis",title:"Major outage — service down",
+   desc:"Tech debt finally bit. Customers are tweeting.",trigger:{min_customers:20,min_tech_debt:25},
+   choices:[{label:"All-hands firefight",effects:{uptime:-8,csat:-5,readiness:-2,focus_cost:3,churn_spike:0.02}},
+            {label:"Pay vendor emergency support",effects:{cash:-12000,uptime:-3,csat:-2}},
+            {label:"Slow patch",effects:{uptime:-14,csat:-10,nps:-10,churn_spike:0.06}}]},
+  {id:"ev_price_pressure",category:"Market",severity:"Inbox",title:"A competitor undercuts on price",
+   desc:"A rival launched a cheaper tier targeting your base.",trigger:{min_customers:30},
+   choices:[{label:"Hold price, lean on quality",effects:{churn_spike:0.015},requires:{min_csat:70}},
+            {label:"Match with a discount",effects:{mrr_pct:-0.05,churn_spike:-0.01}},
+            {label:"Add value (ship feature)",effects:{readiness:3,focus_cost:2,brand:3},requires:{domain_staffed:"ENGINEERING"}}]},
+  {id:"ev_grant",category:"Finance",severity:"Inbox",title:"Eligible for a non-dilutive innovation grant",
+   desc:"Paperwork-heavy, but free money if you qualify.",trigger:{min_month:6},
+   choices:[{label:"Apply (founder writes it)",effects:{cash:25000,focus_cost:3}},
+            {label:"Have Ops handle it",effects:{cash:25000,focus_cost:1},requires:{role:"ops_lead"}},
+            {label:"Skip",effects:{}}]},
+  // ---- v3 additions ----
+  {id:"ev_term_sheet",category:"Finance",severity:"Inbox",title:"A fund offers an unsolicited term sheet",
+   desc:"An investor wants in. Cash now, but it's capital you'll answer for.",trigger:{min_month:8,min_customers:40},
+   choices:[{label:"Take the cheque ($150k)",effects:{financing:150000,morale:2}},
+            {label:"Take a smaller strategic cheque ($60k)",effects:{financing:60000,brand:3}},
+            {label:"Stay bootstrapped",effects:{morale:1}}]},
+  {id:"ev_lawsuit",category:"Legal",severity:"Crisis",title:"A competitor files an IP claim",
+   desc:"A spurious-but-expensive lawsuit lands on your desk.",trigger:{min_month:10,min_customers:30},
+   choices:[{label:"Settle quickly",effects:{cash:-22000,legal_risk:-10}},
+            {label:"Fight it (Ops handles)",effects:{cash:-8000,legal_risk:-4,focus_cost:1},requires:{role:"ops_lead"}},
+            {label:"Ignore the letter",effects:{legal_risk:25,nps:-4}}]},
+  {id:"ev_infra_hike",category:"Finance",severity:"Inbox",title:"Your cloud vendor raises prices",
+   desc:"A surprise infrastructure invoice arrives this month.",trigger:{min_customers:20},
+   choices:[{label:"Eat the cost",effects:{cash:-7000}},
+            {label:"Optimise (eng time)",effects:{cash:-2000,readiness:-1,focus_cost:2},requires:{domain_staffed:"ENGINEERING"}},
+            {label:"Negotiate (Ops)",effects:{cash:-3000},requires:{role:"ops_lead"}}]},
+  {id:"ev_big_logo",category:"Sales",severity:"Inbox",title:"A recognisable brand wants to sign",
+   desc:"A marquee logo would be a powerful reference — if you can deliver.",trigger:{min_readiness:55,min_customers:25},
+   choices:[{label:"Land it (founder-led)",effects:{mrr_pct:0.08,brand:10,focus_cost:2}},
+            {label:"Run it through sales",effects:{mrr_pct:0.05,brand:6},requires:{domain_staffed:"SALES"}},
+            {label:"Too risky right now",effects:{}}]},
+  {id:"ev_market_down",category:"Market",severity:"Urgent",title:"The market turns risk-off",
+   desc:"Budgets freeze across your segment; buyers go quiet.",trigger:{min_month:4},
+   choices:[{label:"Batten down, cut spend",effects:{market:-12,churn_spike:0.01,morale:-2}},
+            {label:"Lean in, grab share",effects:{market:-6,brand:4,focus_cost:1}}]},
+  {id:"ev_market_up",category:"Market",severity:"Inbox",title:"A tailwind lifts your category",
+   desc:"Analyst coverage and demand are surging in your space.",trigger:{min_month:4},
+   choices:[{label:"Capture the moment",effects:{market:12,lead_bonus:120,focus_cost:1}},
+            {label:"Note it, stay the course",effects:{market:6}}]},
+  {id:"ev_competitor_stumble",category:"Market",severity:"Inbox",title:"A rival has a public meltdown",
+   desc:"Your biggest competitor just botched a launch.",trigger:{min_month:6,min_customers:20},
+   choices:[{label:"Poach their customers",effects:{competitor:-12,lead_bonus:160,focus_cost:1}},
+            {label:"Stay classy, ride brand",effects:{competitor:-6,brand:5}}]},
+  {id:"ev_competitor_raise",category:"Market",severity:"Urgent",title:"Your main competitor raises a megaround",
+   desc:"They're about to flood the market with cash.",trigger:{min_month:7},
+   choices:[{label:"Differentiate on product",effects:{competitor:6,readiness:2,focus_cost:2},requires:{domain_staffed:"ENGINEERING"}},
+            {label:"Out-market them",effects:{competitor:8,brand:4,cash:-5000}},
+            {label:"Accept the pressure",effects:{competitor:14,churn_spike:0.01}}]},
+  {id:"ev_star_burnout",category:"Employee",severity:"Urgent",title:"A key hire is burning out",
+   desc:"Sustained crunch is showing on your best performer.",trigger:{min_month:5,min_engineers:1},
+   choices:[{label:"Force time off (lose output)",effects:{readiness:-2,morale:4}},
+            {label:"Hire help / redistribute",effects:{morale:2,focus_cost:1}},
+            {label:"Push through",effects:{morale:-6,churn_spike:0.005}}]},
+  {id:"ev_referral",category:"Employee",severity:"Inbox",title:"An employee refers a strong candidate",
+   desc:"Word of mouth brings a vetted prospect to the door.",trigger:{min_month:4},
+   choices:[{label:"Fast-track & sign-on bonus",effects:{cash:-4000,brand:2,morale:3}},
+            {label:"Add them to the pipeline",effects:{morale:1}}]},
+  {id:"ev_partnership",category:"Sales",severity:"Inbox",title:"A platform offers a co-marketing deal",
+   desc:"A larger player will feature you — for a price and some focus.",trigger:{min_month:5,min_readiness:50},
+   choices:[{label:"Sign the partnership",effects:{cash:-6000,brand:7,lead_bonus:180,focus_cost:1}},
+            {label:"Small pilot first",effects:{brand:3,lead_bonus:60}},
+            {label:"Decline",effects:{}}]},
+  {id:"ev_annual_prepay",category:"Finance",severity:"Inbox",title:"A cohort offers to prepay annually",
+   desc:"Several customers will pay 12 months upfront for a discount.",trigger:{min_customers:35},
+   choices:[{label:"Accept (cash now, small discount)",effects:{cash:18000,mrr_pct:-0.02}},
+            {label:"Hold monthly billing",effects:{}}]},
+  {id:"ev_bad_review",category:"Market",severity:"Urgent",title:"A scathing review goes viral",
+   desc:"An influential reviewer tore into your onboarding.",trigger:{min_customers:25},
+   choices:[{label:"Public fix + roadmap post",effects:{brand:-2,readiness:1,focus_cost:1}},
+            {label:"Respond, offer credits",effects:{cash:-3000,csat:3,brand:-1}},
+            {label:"Stay silent",effects:{brand:-7,nps:-6,churn_spike:0.02}}]},
+  // ===== EXPANSION PACK (append freely — follow the schema note above) =====
+  {id:"ev_churn_whale",category:"Customer",severity:"Urgent",title:"A whale account is consolidating vendors",desc:"Your single biggest customer may cut you in a vendor review.",trigger:{min_customers:30},
+   choices:[{label:"Founder flies out to save it",effects:{csat:5,nps:4,focus_cost:2,churn_spike:-0.01}},
+            {label:"Discount to retain",effects:{cash:-6000,mrr_pct:-0.02,churn_spike:-0.01}},
+            {label:"Accept the risk",effects:{churn_spike:0.03,nps:-3}}]},
+  {id:"ev_custom_feature",category:"Product",severity:"Inbox",title:"A big prospect demands a custom feature",desc:"They'll sign if you build their must-have.",trigger:{min_readiness:45,min_customers:15},
+   choices:[{label:"Build it (eng sprint)",effects:{mrr_pct:0.05,readiness:-1,tech_debt:6,focus_cost:2},requires:{domain_staffed:"ENGINEERING"}},
+            {label:"Offer the roadmap, no promises",effects:{mrr_pct:0.01}},
+            {label:"Decline scope creep",effects:{}}]},
+  {id:"ev_vendor_breach",category:"Legal",severity:"Urgent",title:"A subprocessor you use was breached",desc:"A vendor in your stack leaked data — customers want answers.",trigger:{min_customers:25},
+   choices:[{label:"Proactive disclosure + audit",effects:{cash:-5000,security:6,csat:-2,legal_risk:-3}},
+            {label:"Quietly swap vendors",effects:{security:4,focus_cost:1}},
+            {label:"Wait and see",effects:{legal_risk:10,security:-3}}]},
+  {id:"ev_privacy_inquiry",category:"Legal",severity:"Urgent",title:"A data-protection regulator sends an inquiry",desc:"A privacy authority is asking how you handle user data.",trigger:{min_customers:40},
+   choices:[{label:"Engage counsel, comply fully",effects:{cash:-9000,legal_risk:-12}},
+            {label:"Ops handles the response",effects:{cash:-2000,legal_risk:-8,focus_cost:1},requires:{role:"ops_lead"}},
+            {label:"Send a boilerplate reply",effects:{legal_risk:8}}]},
+  {id:"ev_press_feature",category:"Market",severity:"Inbox",title:"A major outlet wants to feature you",desc:"A reporter covering your space lists you as a candidate.",trigger:{min_month:4},
+   choices:[{label:"Prep a polished pitch",effects:{brand:9,lead_bonus:140,focus_cost:1}},
+            {label:"Wing the interview",effects:{brand:4,lead_bonus:60}},
+            {label:"Pass",effects:{}}]},
+  {id:"ev_conf_booth",category:"Growth",severity:"Inbox",title:"An industry conference offers a booth",desc:"Expensive, but your buyers will be there.",trigger:{min_month:5,min_readiness:45},
+   choices:[{label:"Go big (booth + talk)",effects:{cash:-12000,brand:7,lead_bonus:220}},
+            {label:"Cheap table only",effects:{cash:-4000,brand:3,lead_bonus:80}},
+            {label:"Skip this year",effects:{}}]},
+  {id:"ev_influencer",category:"Growth",severity:"Inbox",title:"A niche influencer offers a promo",desc:"A respected voice in your category will mention you — for a fee.",trigger:{min_month:3},
+   choices:[{label:"Sponsor a deep-dive",effects:{cash:-5000,brand:5,lead_bonus:150}},
+            {label:"Send a free seat for an honest review",effects:{brand:2,lead_bonus:70}},
+            {label:"Decline",effects:{}}]},
+  {id:"ev_seo_breakout",category:"Market",severity:"Inbox",title:"An old blog post starts ranking #1",desc:"Organic traffic is climbing from a surprise SEO win.",trigger:{min_month:6},
+   choices:[{label:"Double down on content",effects:{cash:-3000,brand:4,lead_bonus:120}},
+            {label:"Just enjoy the traffic",effects:{lead_bonus:70}}]},
+  {id:"ev_pricing_consultant",category:"Finance",severity:"Inbox",title:"A pricing consultant pitches a repackage",desc:"They claim you're leaving money on the table.",trigger:{min_customers:30,min_mrr:30000},
+   choices:[{label:"Hire them (then revisit your price)",effects:{cash:-7000,brand:1,focus_cost:1}},
+            {label:"DIY a pricing review",effects:{focus_cost:2}},
+            {label:"Not now",effects:{}}]},
+  {id:"ev_dependency_eol",category:"Product",severity:"Urgent",title:"A core dependency is being deprecated",desc:"A library you rely on hits end-of-life.",trigger:{min_month:6,min_tech_debt:15},
+   choices:[{label:"Migrate now (eng time)",effects:{readiness:-1,tech_debt:-10,focus_cost:2},requires:{domain_staffed:"ENGINEERING"}},
+            {label:"Patch and defer",effects:{tech_debt:8}},
+            {label:"Ignore it",effects:{tech_debt:16,uptime:-2}}]},
+  {id:"ev_cloud_credits",category:"Finance",severity:"Inbox",title:"Accepted into a cloud startup program",desc:"Free infrastructure credits land in your account.",trigger:{min_month:2},
+   choices:[{label:"Claim the credits",effects:{cash:14000}},
+            {label:"Claim + commit to their stack",effects:{cash:22000,tech_debt:4}}]},
+  {id:"ev_payroll_crunch",category:"Finance",severity:"Crisis",title:"A receivable is 60 days late",desc:"A big invoice slipped and payroll is days away.",trigger:{min_team:3,min_customers:20},
+   choices:[{label:"Bridge from reserves",effects:{cash:-1000}},
+            {label:"Factor the invoice (fee)",effects:{cash:-4000}},
+            {label:"Delay a payment, stress the team",effects:{morale:-5}}]},
+  {id:"ev_ae_quits",category:"Employee",severity:"Urgent",title:"Your top AE is leaving",desc:"A key salesperson just gave notice.",trigger:{min_month:5},
+   choices:[{label:"Counter + retention bonus",effects:{cash:-7000,morale:2}},
+            {label:"Backfill from pipeline",effects:{morale:-2,focus_cost:1}},
+            {label:"Absorb the loss",effects:{morale:-4,churn_spike:0.005}}]},
+  {id:"ev_glassdoor",category:"Employee",severity:"Inbox",title:"Anonymous reviews ding your culture",desc:"A couple of harsh reviews are scaring candidates.",trigger:{min_team:4},
+   choices:[{label:"Address it head-on internally",effects:{morale:3,brand:-1,focus_cost:1}},
+            {label:"Respond publicly with changes",effects:{brand:2,morale:1}},
+            {label:"Ignore",effects:{brand:-3,morale:-2}}]},
+  {id:"ev_rto_debate",category:"Employee",severity:"Inbox",title:"The team is split on return-to-office",desc:"Remote-vs-office tension is bubbling up.",trigger:{min_team:5},
+   choices:[{label:"Stay fully remote",effects:{morale:3,brand:1}},
+            {label:"Hybrid compromise",effects:{morale:1}},
+            {label:"Mandate office days",effects:{morale:-4}}]},
+  {id:"ev_equity_refresh",category:"Employee",severity:"Inbox",title:"Early staff want an equity refresh",desc:"Your first hires feel under-optioned as you grow.",trigger:{min_team:4,min_month:8},
+   choices:[{label:"Grant a small option pool",effects:{morale:5,dilute:0.03,_holder:"Employee option pool"}},
+            {label:"Cash bonuses instead",effects:{cash:-8000,morale:3}},
+            {label:"Promise later",effects:{morale:-3}}]},
+  {id:"ev_angel_check",category:"Finance",severity:"Inbox",title:"An operator angel offers a small check",desc:"A respected angel wants in with helpful intros.",trigger:{min_month:5,min_customers:15},
+   choices:[{label:"Take $80k (small dilution)",effects:{financing:80000,dilute:0.05,_holder:"Angel",brand:3}},
+            {label:"Take advice, no money",effects:{brand:2}},
+            {label:"Decline",effects:{}}]},
+  {id:"ev_acquihire",category:"Finance",severity:"Inbox",title:"A larger company sniffs an acquihire",desc:"They want your team more than your product.",trigger:{min_team:5,min_month:12},
+   choices:[{label:"Use it as leverage to hire",effects:{brand:3,morale:2}},
+            {label:"Explore a small earn-in",effects:{cash:20000,morale:-3}},
+            {label:"Politely decline",effects:{morale:2}}]},
+  {id:"ev_partner_break",category:"Sales",severity:"Urgent",title:"A referral partner ends the relationship",desc:"A channel that sent you leads is winding down.",trigger:{min_month:6,min_customers:25},
+   choices:[{label:"Replace the channel fast",effects:{cash:-4000,focus_cost:1,lead_bonus:40}},
+            {label:"Lean on owned channels",effects:{lead_bonus:-20,brand:1}},
+            {label:"Do nothing",effects:{lead_bonus:-60}}]},
+  {id:"ev_comp_acquired",category:"Market",severity:"Urgent",title:"Your rival gets acquired by a giant",desc:"A competitor now has deep-pocketed backing.",trigger:{min_month:7},
+   choices:[{label:"Sharpen your wedge",effects:{competitor:8,readiness:2,focus_cost:1}},
+            {label:"Court their unhappy customers",effects:{competitor:5,lead_bonus:80}},
+            {label:"Brace for it",effects:{competitor:14}}]},
+  {id:"ev_open_source",category:"Product",severity:"Inbox",title:"You could open-source a component",desc:"Giving away a module could win developer love.",trigger:{min_month:6,min_readiness:55},
+   choices:[{label:"Open-source it",effects:{brand:8,lead_bonus:90,readiness:-2,focus_cost:1}},
+            {label:"Keep it proprietary",effects:{}}]},
+  {id:"ev_patent_troll",category:"Legal",severity:"Urgent",title:"A patent troll demands a license fee",desc:"A shell entity claims you infringe a vague patent.",trigger:{min_month:9,min_customers:30},
+   choices:[{label:"Pay to make it go away",effects:{cash:-15000,legal_risk:-5}},
+            {label:"Fight with counsel",effects:{cash:-9000,legal_risk:-2,focus_cost:1}},
+            {label:"Stall",effects:{legal_risk:14}}]},
+  {id:"ev_traffic_spike",category:"Product",severity:"Urgent",title:"A traffic spike strains infrastructure",desc:"A burst of signups is pushing your systems.",trigger:{min_customers:30},
+   choices:[{label:"Scale up (pay for capacity)",effects:{cash:-6000,uptime:1,lead_bonus:60}},
+            {label:"Optimise hot paths (eng)",effects:{tech_debt:-4,readiness:1,focus_cost:1},requires:{domain_staffed:"ENGINEERING"}},
+            {label:"Ride it and hope",effects:{uptime:-6,csat:-3}}]},
+  {id:"ev_viral_bug",category:"Product",severity:"Inbox",title:"A quirky bug goes viral",desc:"A harmless glitch is being shared for laughs.",trigger:{min_customers:20},
+   choices:[{label:"Lean into the meme",effects:{brand:5,lead_bonus:70}},
+            {label:"Fix quietly",effects:{readiness:1,focus_cost:1}}]},
+  {id:"ev_advisory_board",category:"Customer",severity:"Inbox",title:"Stand up a customer advisory board",desc:"Power users would love a seat at the table.",trigger:{min_customers:40},
+   choices:[{label:"Run quarterly sessions",effects:{csat:5,nps:6,focus_cost:1}},
+            {label:"Light, async feedback only",effects:{csat:2,nps:2}}]},
+  {id:"ev_nps_survey",category:"Customer",severity:"Inbox",title:"Quarterly NPS results are in",desc:"The numbers reveal where you stand with customers.",trigger:{min_customers:25},
+   choices:[{label:"Act on the detractors",effects:{csat:3,focus_cost:1}},
+            {label:"Celebrate the promoters",effects:{nps:2,brand:1}}]},
+  {id:"ev_referral_program",category:"Growth",severity:"Inbox",title:"Launch a customer referral program",desc:"Reward customers for bringing peers.",trigger:{min_customers:30},
+   choices:[{label:"Generous incentives",effects:{cash:-5000,lead_bonus:130}},
+            {label:"Modest incentives",effects:{cash:-1500,lead_bonus:60}},
+            {label:"Not yet",effects:{}}]},
+  {id:"ev_content_engine",category:"Growth",severity:"Inbox",title:"Invest in a content engine",desc:"Consistent publishing could compound your reach.",trigger:{min_month:5},
+   choices:[{label:"Hire a freelancer + cadence",effects:{cash:-4000,brand:4,lead_bonus:60}},
+            {label:"Founder writes occasionally",effects:{brand:2,focus_cost:1}},
+            {label:"Skip",effects:{}}]},
+  {id:"ev_ad_fatigue",category:"Market",severity:"Urgent",title:"Paid acquisition costs are climbing",desc:"Your ad channels are getting more expensive.",trigger:{min_month:6},
+   choices:[{label:"Shift budget to organic",effects:{brand:3,lead_bonus:-20}},
+            {label:"Optimise creative (data)",effects:{lead_bonus:30,focus_cost:1}},
+            {label:"Keep spending",effects:{market:-4}}]},
+  {id:"ev_soc2",category:"Sales",severity:"Inbox",title:"A big deal requires SOC 2",desc:"An enterprise prospect needs a security attestation.",trigger:{min_readiness:55,min_customers:25},
+   choices:[{label:"Pursue the cert",effects:{cash:-12000,security:10,mrr_pct:0.04,focus_cost:1}},
+            {label:"Self-attest for now",effects:{mrr_pct:0.01,legal_risk:4}},
+            {label:"Walk from the deal",effects:{}}]},
+  {id:"ev_localization",category:"Sales",severity:"Inbox",title:"Demand from a new region",desc:"Inbound from a market that needs localisation.",trigger:{min_readiness:55,min_customers:30},
+   choices:[{label:"Localise the product",effects:{mrr_pct:0.06,readiness:-1,focus_cost:2}},
+            {label:"Sell in English only",effects:{mrr_pct:0.02}},
+            {label:"Defer",effects:{}}]},
+  {id:"ev_fx_swing",category:"Finance",severity:"Inbox",title:"A currency swing hits your books",desc:"FX moved against your cost base this month.",trigger:{min_month:6,min_customers:20},
+   choices:[{label:"Hedge going forward",effects:{cash:-2000}},
+            {label:"Take the hit",effects:{cash:-3000}}]},
+  {id:"ev_strong_referral",category:"Employee",severity:"Inbox",title:"A star wants to refer their network",desc:"A great hire knows other great people.",trigger:{min_team:3},
+   choices:[{label:"Run a referral drive",effects:{cash:-3000,morale:3,brand:2}},
+            {label:"Informal intros only",effects:{morale:1}}]},
+  {id:"ev_burnout_wave",category:"Employee",severity:"Urgent",title:"A burnout wave hits the team",desc:"Sustained pace is catching up with everyone.",trigger:{min_team:4,min_month:6},
+   choices:[{label:"Company recharge week",effects:{readiness:-1,morale:6}},
+            {label:"Rebalance workloads",effects:{morale:3,focus_cost:1}},
+            {label:"Push to the deadline",effects:{morale:-6,churn_spike:0.005}}]},
+  {id:"ev_offsite",category:"Employee",severity:"Inbox",title:"Plan a team offsite",desc:"Some in-person time could re-energise the team.",trigger:{min_team:4},
+   choices:[{label:"Proper offsite",effects:{cash:-9000,morale:6}},
+            {label:"Local team day",effects:{cash:-2000,morale:3}},
+            {label:"Skip it",effects:{morale:-1}}]},
+  {id:"ev_contract_standardize",category:"Legal",severity:"Inbox",title:"Standardise your customer contracts",desc:"Bespoke terms are slowing every deal.",trigger:{min_customers:25},
+   choices:[{label:"Ops rolls out templates",effects:{legal_risk:-8,focus_cost:1},requires:{role:"ops_lead"}},
+            {label:"Founder drafts an MSA",effects:{legal_risk:-5,focus_cost:2}},
+            {label:"Keep negotiating each one",effects:{legal_risk:3}}]},
+  {id:"ev_chargeback_fraud",category:"Finance",severity:"Urgent",title:"A wave of payment fraud hits",desc:"Fraudulent signups are triggering chargebacks.",trigger:{min_customers:30},
+   choices:[{label:"Add fraud screening",effects:{cash:-4000,security:4}},
+            {label:"Tighten signup (lose some leads)",effects:{lead_bonus:-30}},
+            {label:"Eat the chargebacks",effects:{cash:-7000}}]},
+  {id:"ev_marketplace_listing",category:"Growth",severity:"Inbox",title:"List on a popular app marketplace",desc:"A platform marketplace could route buyers to you.",trigger:{min_readiness:55},
+   choices:[{label:"Build the integration",effects:{readiness:-1,lead_bonus:110,focus_cost:1}},
+            {label:"Basic listing only",effects:{lead_bonus:50}}]},
+  {id:"ev_sla_breach",category:"Customer",severity:"Urgent",title:"You breached an SLA",desc:"Downtime triggered contractual penalties.",trigger:{min_customers:35},
+   choices:[{label:"Pay credits + post-mortem",effects:{cash:-6000,csat:2,uptime:1}},
+            {label:"Invoke force majeure",effects:{csat:-4,legal_risk:5}}]},
+  {id:"ev_product_award",category:"Market",severity:"Inbox",title:"You're nominated for a product award",desc:"Industry recognition is within reach.",trigger:{min_month:8,min_readiness:60},
+   choices:[{label:"Campaign for votes",effects:{cash:-2000,brand:6,lead_bonus:40}},
+            {label:"Let the work speak",effects:{brand:3}}]},
+  {id:"ev_analyst_report",category:"Market",severity:"Inbox",title:"An analyst firm is mapping the category",desc:"Inclusion could shape enterprise perception.",trigger:{min_month:9,min_customers:40},
+   choices:[{label:"Brief them thoroughly",effects:{brand:7,lead_bonus:70,focus_cost:1}},
+            {label:"Send a basic deck",effects:{brand:2}},
+            {label:"Ignore the request",effects:{brand:-2}}]},
+  {id:"ev_price_war",category:"Market",severity:"Urgent",title:"A rival kicks off a price war",desc:"Aggressive discounting is dragging the market down.",trigger:{min_customers:35,min_competitor:30},
+   choices:[{label:"Differentiate, hold price",effects:{competitor:6,brand:3},requires:{min_csat:65}},
+            {label:"Selective discounts",effects:{mrr_pct:-0.03,competitor:3}},
+            {label:"Match aggressively",effects:{mrr_pct:-0.07,competitor:-4,churn_spike:-0.01}}]},
+  {id:"ev_strategic_vc",category:"Finance",severity:"Inbox",title:"A strategic VC offers to lead a round",desc:"Real capital with strategic value — and real dilution.",trigger:{min_month:12,min_mrr:60000},
+   choices:[{label:"Take $300k from them",effects:{financing:300000,dilute:0.10,_holder:"Strategic VC",brand:5}},
+            {label:"Take a smaller $120k",effects:{financing:120000,dilute:0.05,_holder:"Strategic VC"}},
+            {label:"Raise on your own terms later",effects:{}}]},
+  {id:"ev_grant_rejected",category:"Finance",severity:"Inbox",title:"A grant you applied for is rejected",desc:"The non-dilutive money you hoped for fell through.",trigger:{min_month:8},
+   choices:[{label:"Reapply next cycle",effects:{focus_cost:1}},
+            {label:"Move on",effects:{morale:-1}}]},
+  {id:"ev_talent_market",category:"Employee",severity:"Inbox",title:"The talent market just loosened",desc:"Layoffs elsewhere mean strong people are available.",trigger:{min_month:6},
+   choices:[{label:"Open a key req now",effects:{brand:2,focus_cost:1}},
+            {label:"Stay lean",effects:{}}]},
+  {id:"ev_audit_pass",category:"Legal",severity:"Inbox",title:"You pass a security audit",desc:"An external review comes back clean.",trigger:{min_customers:30,min_month:8},
+   choices:[{label:"Publicise the result",effects:{security:6,brand:4}},
+            {label:"File it away",effects:{security:6}}]},
+  {id:"ev_pivot_pressure",category:"Product",severity:"Urgent",title:"Pressure to pivot the product",desc:"Some signals suggest a sharper focus could unlock growth.",trigger:{min_month:10,min_customers:20},
+   choices:[{label:"Run a focused experiment",effects:{readiness:-2,brand:1,focus_cost:2}},
+            {label:"Stay the course",effects:{}},
+            {label:"Hard pivot a feature line",effects:{readiness:-5,tech_debt:-5,mrr_pct:-0.02,focus_cost:3}}]},
+  {id:"ev_platform_migration",category:"Customer",severity:"Urgent",title:"Migrate customers to a new platform version",desc:"A major upgrade needs every account moved over.",trigger:{min_customers:40,min_readiness:55},
+   choices:[{label:"White-glove migration",effects:{cash:-5000,csat:3,focus_cost:2}},
+            {label:"Self-serve migration",effects:{csat:-3,churn_spike:0.01}},
+            {label:"Force-migrate overnight",effects:{uptime:-5,csat:-6,churn_spike:0.03}}]},
+  {id:"ev_founder_health",category:"Employee",severity:"Urgent",title:"You're running on empty",desc:"The founder grind is taking a real toll.",trigger:{min_month:7},
+   choices:[{label:"Take a real break",effects:{morale:5}},
+            {label:"Delegate more to the team",effects:{morale:3},requires:{has_cofounder:true}},
+            {label:"Power through",effects:{morale:-4}}]},
+  {id:"ev_lucky_break",category:"Market",severity:"Inbox",title:"An unexpected tailwind",desc:"A bit of luck sends opportunity your way.",trigger:{min_month:3},
+   choices:[{label:"Capitalise quickly",effects:{lead_bonus:90,brand:3,focus_cost:1}},
+            {label:"Note it and continue",effects:{brand:2}}]},
+];
+
+const FIRST=["Aarav","Mei","Diego","Sara","Tom","Lena","Omar","Priya","Jack","Nina","Raj","Eva"];
+const LAST=["Shah","Liu","Costa","Khan","Reed","Voss","Ali","Nair","Hill","Park","Roy","Stone"];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function acceptProb(ratio){return clamp(1/(1+Math.exp(-12*(ratio-0.88))),0.03,0.98);}
+
+class Game{
+  constructor(seed,difficulty="standard",horizon=120,archetype="b2b"){
+    this.seed=seed>>>0;this._rs=seed>>>0;
+    this.diff=DIFFICULTY[difficulty];this.difficulty=difficulty;this.horizon=horizon;
+    this.archetype=archetype;const A=ARCHETYPES[archetype];
+    this.product_type=A.name;this.price=A.price;this.ref_price=A.price;
+    this.infra_pc=A.infra+this.diff.infra_extra;this.qual=A.qual;this.win_mult=A.win_mult;this.churn_mult=A.churn_mult;this.churn_base=this.diff.churn_base;
+    this.month=0;this.cash=this.diff.start_cash;this.start_cash=this.diff.start_cash;
+    this.mrr=0;this.customers=0;this.burn=0;this.net_pl=0;this.runway=99;
+    this.status="Pre-traction";this.bottleneck="Product";this.bottleneck2="-";this.risk="Low";
+    const r0=clamp(A.readiness0+this.diff.readiness_bonus,5,70);
+    this.k={nps:10,csat:70,churn:this.churn_base,readiness:r0,brand:10,morale:0.75,tech_debt:5,uptime:99,security:80,legal:5};
+    this.market=50;this.competitor=this.diff.competitor_start;
+    this.base_focus=this.diff.base_focus;
+    this.employees=[];this.tools={};this.pipeline={fresh:0,warm:0,cold:0};
+    this.pool=[];this.pending=[];this.history=[];this.ended=false;this.ending=null;this.fired=[];this._eid=0;
+    this.cap=[{name:"You",type:"founder",pct:1.0,month:0}];this.rounds=[];this.cofounder=null;
+    this.company="Acme";this.founder="You";this._turn=null;
+  }
+  rnd(){let a=(this._rs+0x6D2B79F5)|0;this._rs=a;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+  uniform(a,b){return a+(b-a)*this.rnd();}
+  sample(arr,k){const c=arr.slice();for(let i=c.length-1;i>0;i--){const j=Math.floor(this.rnd()*(i+1));[c[i],c[j]]=[c[j],c[i]];}return c.slice(0,k);}
+  name(){return FIRST[Math.floor(this.rnd()*FIRST.length)]+" "+LAST[Math.floor(this.rnd()*LAST.length)];}
+  band(x){return x>=1.15?"High":(x>=0.9?"Solid":"Risky");}
+  newGame(company,founder){this.company=company;this.founder=founder;this.cap=[{name:founder,type:"founder",pct:1.0,month:0}];this.rounds=[];this.cofounder=null;this.refreshPool();}
+  refreshPool(){this.pool=[];const s=this.sample(CANDIDATE_TEMPLATES,6);
+    for(const[cid,rk,sk,cf,loy,burn,mult,hidden,delay]of s){const rt=ROLE_TEMPLATES[rk];
+      this.pool.push({cid,name:this.name(),role_key:rk,role:rt.role,domain:rt.domain,level:rt.level,
+        ideal:Math.round(rt.salary*mult),join_delay:delay,
+        skill_band:this.band(sk+this.uniform(-0.15,0.15)),culture_band:this.band(cf+this.uniform(-0.15,0.15)),
+        _sk:sk,_cf:cf,_loy:loy,_burn:burn,_cap:rt.capacity,_hidden:hidden.slice(),_rk:rk});}}
+  pipeAvail(){return this.pipeline.fresh+this.pipeline.warm*0.6+this.pipeline.cold*0.25;}
+  pipeAge(){const c=this.pipeline.warm,w=this.pipeline.fresh;this.pipeline.cold=c;this.pipeline.warm=w;this.pipeline.fresh=0;}
+  effCap(e){return e.cap*e.skill*(0.5+0.5*e.morale);}
+  staffCap(d){return this.employees.filter(e=>e.domain===d&&e.status==="Active").reduce((s,e)=>s+this.effCap(e),0);}
+  toolEffect(key,def=0){let t=def;for(const id in this.tools){const o=this.tools[id];if(o.active_in<=this.month)t+=(TOOLS[id].effect[key]||0);}return t;}
+  toolMult(key){let m=1;for(const id in this.tools){const o=this.tools[id];if(o.active_in<=this.month&&key in TOOLS[id].effect)m*=TOOLS[id].effect[key];}return m;}
+  hasTool(id){return this.tools[id]&&this.tools[id].active_in<=this.month;}
+  hasRole(rk){const t=ROLE_TEMPLATES[rk].role;return this.employees.some(e=>e.role===t&&e.status==="Active");}
+  engineers(){return this.employees.filter(e=>e.domain==="ENGINEERING"&&e.status==="Active");}
+  domainStaffed(d){return this.staffCap(d)>0;}
+  availableFocus(){let f=this.base_focus*(0.6+0.4*this.k.morale);if(this.runway<3)f-=1;return Math.max(3,f);}
+  productGate(){const r=this.k.readiness;return r<LAUNCH_FLOOR?0.15+0.85*Math.pow(r/LAUNCH_FLOOR,2):1;}
+  priceFactor(){return clamp(Math.pow(this.ref_price/this.price,PRICE_ELASTICITY),0.35,1.9);}
+  marketFactor(){return 0.82+0.36*(this.market/100);}
+  competitorFactor(){return clamp(1-this.competitor/300,0.5,1);}
+  winRate(){const r=this.k.readiness;const pf=r<LAUNCH_FLOOR?0.10:0.5+0.5*(r-50)/50;
+    const bf=0.8+0.4*Math.min(1,this.k.brand/60);const cf=0.85+0.3*(this.k.csat/100);
+    return Math.max(0.02,WIN_RATE_BASE*this.win_mult*pf*bf*cf*this.priceFactor()*this.marketFactor()*this.competitorFactor());}
+  agencyLeads(gate){if(!this.hasTool("growth_agency"))return 0;const e=TOOLS.growth_agency.effect;
+    const q=this.k.readiness<e.needs_product?0.4:1;return e.agency_leads*q*(1+this.uniform(-e.agency_variance,e.agency_variance));}
+  consumePipeline(n){for(const b of["cold","warm","fresh"]){const v=this.pipeline[b];const take=Math.min(v,n);this.pipeline[b]=v-take;n-=take;if(n<=0)break;}}
+  domainDemand(d){if(d==="ENGINEERING")return 10+this.k.tech_debt*0.3;if(d==="SALES")return this.pipeAvail()*0.5;
+    if(d==="MARKETING")return 0;if(d==="SUCCESS")return this.customers;return this.employees.filter(e=>e.status==="Active").length;}
+
+  startMonth(plan){
+    if(this.ended)return{error:true};
+    const cash_open=this.cash;
+    this.month++;const log={month:this.month,events:[],notes:[],reveals:[],joiners:[],leavers:[],declines:[],fires:[]};
+    const avail=this.availableFocus();
+    const focus_spent=Math.min(plan.interviews||0,avail);
+    const budget=Math.max(0,avail-focus_spent);
+    let alloc={};DOMAINS.forEach(d=>alloc[d]=Math.max(0,(plan.focus_allocation||{})[d]||0));
+    const req=DOMAINS.reduce((s,d)=>s+alloc[d],0);
+    if(req>budget&&req>0){const sc=budget/req;DOMAINS.forEach(d=>alloc[d]*=sc);}
+    const reactive=budget-DOMAINS.reduce((s,d)=>s+alloc[d],0);
+    log._setup=0;log._cash=0;log._financing=0;
+    this.applyRaise(plan,log);this.applyPurchases(plan,log);this.applyFires(plan,log);this.applyOffers(plan,log);this.landPending(log);
+    this._turn={plan,alloc,reactiveLeft:reactive,reactive,log,avail,cash_open};
+    const q=this.rollEvents();
+    if(q.length){this._turn.evQueue=q;this._turn.evIdx=0;return{needEvent:true,ev:this.present(q[0])};}
+    return this.closeMonth();
+  }
+  present(e){return{ev:e.ev,choices:e.choices,cond_idx:e.cond_idx,reactive:this._turn.reactiveLeft,
+    index:this._turn.evIdx+1,total:this._turn.evQueue?this._turn.evQueue.length:1};}
+  rollEvents(){
+    const used={};const out=[];const evp=this.diff.evp;
+    for(let slot=0;slot<evp.length;slot++){
+      if(this.rnd()>=evp[slot])continue;
+      const eligible=EVENTS.filter(e=>this.eventOk(e)&&!used[e.id]);
+      if(!eligible.length)break;
+      const ev=eligible[Math.floor(this.rnd()*eligible.length)];used[ev.id]=1;
+      const choices=ev.choices.map(c=>Object.assign({},c));let cond_idx=null;
+      if(ev.cond&&this.requiresOk(ev.cond.requires||{})){cond_idx=choices.length;choices.push(Object.assign({_cond:true},ev.cond));}
+      out.push({ev,choices,cond_idx});
+    }
+    return out;
+  }
+  resolveEvent(idx){
+    const T=this._turn,cur=T.evQueue[T.evIdx],{ev,choices}=cur;idx=clamp(idx,0,choices.length-1);
+    let chosen=choices[idx];const fc=chosen.effects.focus_cost||0;
+    if(fc>T.reactiveLeft+1e-6){const alt=choices.findIndex(c=>!(c.effects.focus_cost>0));chosen=choices[alt>=0?alt:0];
+      T.log.notes.push("["+ev.title+"] no focus reserved — took default.");}
+    else if(fc>0){T.reactiveLeft-=fc;}
+    this.applyEffects(chosen.effects,T.log);if(!this.fired.includes(ev.id))this.fired.push(ev.id);
+    T.log.events.push({title:ev.title,severity:ev.severity,category:ev.category,choice:chosen.label});
+    T.evIdx++;
+    if(T.evIdx<T.evQueue.length)return{needEvent:true,ev:this.present(T.evQueue[T.evIdx])};
+    return this.closeMonth();
+  }
+  eventOk(e){const t=e.trigger||{};
+    if(this.fired.includes(e.id)&&e.severity!=="Inbox")return false;
+    if("min_month"in t&&this.month<t.min_month)return false;
+    if("min_customers"in t&&this.customers<t.min_customers)return false;
+    if("min_readiness"in t&&this.k.readiness<t.min_readiness)return false;
+    if("max_security"in t&&this.k.security>t.max_security)return false;
+    if("min_engineers"in t&&this.engineers().length<t.min_engineers)return false;
+    if("min_tech_debt"in t&&this.k.tech_debt<t.min_tech_debt)return false;
+    if("min_brand"in t&&this.k.brand<t.min_brand)return false;
+    if("min_mrr"in t&&this.mrr<t.min_mrr)return false;
+    if("min_team"in t&&this.employees.filter(e=>e.status==="Active").length<t.min_team)return false;
+    if("has_cofounder"in t&&(!!this.cofounder)!==t.has_cofounder)return false;
+    if("min_market"in t&&this.market<t.min_market)return false;
+    if("max_market"in t&&this.market>t.max_market)return false;
+    if("min_competitor"in t&&this.competitor<t.min_competitor)return false;
+    return true;}
+  requiresOk(r){
+    if("role"in r&&!this.hasRole(r.role))return false;
+    if("tool"in r&&!this.hasTool(r.tool))return false;
+    if("domain_staffed"in r&&!this.domainStaffed(r.domain_staffed))return false;
+    if("min_readiness"in r&&this.k.readiness<r.min_readiness)return false;
+    if("min_csat"in r&&this.k.csat<r.min_csat)return false;
+    if("has_cofounder"in r&&!this.cofounder)return false;
+    return true;}
+  applyEffects(fx,log){const k=this.k;
+    k.csat=clamp(k.csat+(fx.csat||0),0,100);k.nps=clamp(k.nps+(fx.nps||0),-100,100);
+    k.brand=clamp(k.brand+(fx.brand||0),0,100);k.readiness=clamp(k.readiness+(fx.readiness||0),0,100);
+    k.uptime=clamp(k.uptime+(fx.uptime||0),0,100);k.security=clamp(k.security+(fx.security||0),0,100);
+    k.legal=clamp(k.legal+(fx.legal_risk||0),0,100);k.morale=clamp(k.morale+(fx.morale||0)/100,0.1,1);
+    this.market=clamp(this.market+(fx.market||0),5,95);this.competitor=clamp(this.competitor+(fx.competitor||0),0,100);
+    if("cash"in fx)log._cash+=fx.cash;
+    if("financing"in fx){this.cash+=fx.financing;log._financing+=fx.financing;}
+    if("dilute"in fx)this.issueEquity(fx._holder||"Investor","investor",fx.dilute);
+    if("customers"in fx)this.customers=Math.max(0,this.customers+fx.customers);
+    if("tech_debt"in fx)k.tech_debt=Math.max(0,k.tech_debt+fx.tech_debt);
+    if("mrr_pct"in fx)log._mrr=(log._mrr||0)+fx.mrr_pct;
+    if("churn_spike"in fx)log._spike=(log._spike||0)+fx.churn_spike;
+    if("lead_bonus"in fx)log._lead=(log._lead||0)+fx.lead_bonus;
+    if(fx.lose_top_eng){const e=this.engineers().sort((a,b)=>this.effCap(b)-this.effCap(a))[0];if(e){e.status="Left";log.leavers.push(e.name+" (poached)");}}
+    if("salary_bump_top_eng"in fx){const e=this.engineers().sort((a,b)=>this.effCap(b)-this.effCap(a))[0];if(e)e.salary*=(1+fx.salary_bump_top_eng);}}
+  applyPurchases(plan,log){for(const id of(plan.tool_purchases||[])){if(this.tools[id]||!TOOLS[id])continue;
+    const spec=TOOLS[id];this.cash-=spec.setup_cost;log._setup+=spec.setup_cost;this.tools[id]={active_in:this.month+spec.delay};
+    log.notes.push("Bought "+spec.name+(spec.delay?(" (active +"+spec.delay+"mo)."):" (active now)."));}}
+  applyFires(plan,log){for(const eid of(plan.fires||[])){const e=this.employees.find(x=>x.eid===eid&&x.status==="Active");if(!e)continue;
+    const sev=Math.round(e.salary*0.5);e.status="Let go";log._cash-=sev;log.fires.push(e.name+" ("+e.role+") — severance "+sev);
+    this.k.morale=clamp(this.k.morale-0.04,0.1,1);}}
+  applyOffers(plan,log){const map={};this.pool.forEach(c=>map[c.cid]=c);
+    for(const o of(plan.offers||[])){const c=map[o.cid];if(!c)continue;const ratio=o.salary/c.ideal;const p=acceptProb(ratio);
+      if(this.rnd()<p){const arr=this.month+c.join_delay;
+        const mStart=clamp(0.75+clamp((ratio-1)*0.6,-0.18,0.22),0.4,1);
+        const loy=clamp(c._loy+clamp((ratio-1)*0.4,-0.12,0.15),0.2,0.99);
+        this.pending.push({c,arr,salary:o.salary,mStart,loy});
+        log.notes.push("Offer accepted: "+c.name+" — "+c.role+" at "+fmtMoney(o.salary)+"/mo (joins m"+arr+").");}
+      else{log.declines.push(c.name+" ("+c.role+") declined "+fmtMoney(o.salary)+" — wanted ≈"+fmtMoney(c.ideal));}}}
+  landPending(log){const still=[];for(const p of this.pending){if(p.arr<=this.month){const c=p.c;
+      this.employees.push({eid:"e"+(++this._eid),name:c.name,role:c.role,domain:c.domain,level:c.level,
+        salary:p.salary,cap:c._cap,skill:c._sk,culture:c._cf,loyalty:p.loy,burnout:c._burn,
+        morale:p.mStart,months:0,hidden:c._hidden,revealed:[],status:"Active"});
+      log.joiners.push(c.name+" ("+c.role+")");}else still.push(p);}this.pending=still;}
+  updateSatisfaction(support){if(this.customers<=0)return;const ratio=support/this.customers;
+    let target=40+35*Math.min(1.5,ratio)+0.25*(this.k.readiness-50);target=clamp(target,20,95);
+    this.k.csat+=(target-this.k.csat)*0.4;this.k.nps+=((this.k.csat-60)*0.8-this.k.nps)*0.3;}
+  updateChurn(support,spike){let overload=0;
+    if(this.customers>0&&support<this.customers)overload=Math.min(0.06,(this.customers-support)/Math.max(1,this.customers)*0.12);
+    const csatP=Math.max(0,(65-this.k.csat)/100*0.12),npsP=Math.max(0,(-this.k.nps)/100*0.10),
+      prodP=Math.max(0,(LAUNCH_FLOOR-this.k.readiness)/100*0.10),upP=Math.max(0,(99-this.k.uptime)/100*0.20);
+    const priceP=Math.max(0,(this.price/this.ref_price-1))*0.06*Math.max(0.2,1-(this.k.readiness-50)/100);
+    const compP=Math.max(0,this.competitor-30)/100*0.05*Math.max(0.3,1-this.k.brand/120);
+    let target=this.churn_base*this.churn_mult+overload+csatP+npsP+prodP+upP+priceP+compP+Math.max(0,spike);
+    const crisis=overload>0.04||this.k.csat<40||this.k.nps<0||this.k.uptime<95||spike>0.03;
+    target=Math.min(crisis?CHURN_CAP_CRISIS:CHURN_CAP_NORMAL,target);
+    this.k.churn=0.7*this.k.churn+0.3*target;if(spike<0)this.k.churn=Math.max(0.005,this.k.churn+spike);
+    return Math.round(this.customers*this.k.churn);}
+  updatePeople(alloc,log){
+    let cover=DOMAINS.filter(d=>(alloc[d]||0)>0&&!this.domainStaffed(d)).length;
+    let mt=0.78-0.05*Math.max(0,cover-2);if(this.runway<4)mt-=0.1;
+    this.k.morale+=(mt-this.k.morale)*0.3;this.k.morale=clamp(this.k.morale,0.1,1);
+    for(const e of this.employees){if(e.status!=="Active")continue;e.months++;
+      e.morale+=(this.k.morale-e.morale)*0.4;
+      if(this.staffCap(e.domain)<this.domainDemand(e.domain))e.morale-=0.03*e.burnout;
+      if((e.months===2||e.months===3)&&e.hidden.length&&!e.revealed.length){e.revealed=e.hidden.slice();log.reveals.push(e.name+" ("+e.role+"): "+e.revealed.map(t=>TRAIT_DESC[t]||t).join("; "));}
+      if(e.morale<0.4&&this.rnd()<(1-e.loyalty)*0.3){e.status="Left";log.leavers.push(e.name+" (resigned, low morale)");}}}
+
+  closeMonth(){
+    const T=this._turn,{plan,alloc,log,cash_open}=T;
+    // price change applied this month
+    const oldPrice=this.price;let priceSpike=0;
+    if(plan.price&&plan.price>0)this.price=plan.price;
+    if(this.customers>0&&this.price>oldPrice){priceSpike=Math.min(0.08,(this.price/oldPrice-1)*0.4);
+      this.k.csat=clamp(this.k.csat-(this.price/oldPrice-1)*8,0,100);}
+    const morale_prev=this.k.morale, readiness_prev=this.k.readiness, debt_prev=this.k.tech_debt;
+    // ENGINEERING
+    let eng=(this.staffCap("ENGINEERING")+alloc.ENGINEERING*FOUNDER_CONV.ENGINEERING)*this.toolMult("eng_efficiency_mult");
+    const debtG=this.engineers().reduce((s,e)=>s+((ROLE_BY_NAME[e.role]||{}).debt_per_month||0.8),0)*this.toolMult("debt_growth_mult");
+    this.k.tech_debt=Math.max(0,this.k.tech_debt+debtG-eng*0.05);
+    const drag=1-Math.min(0.6,this.k.tech_debt/200);
+    const readinessGain=eng*drag*(1-this.k.readiness/150);
+    this.k.readiness=Math.min(100,this.k.readiness+readinessGain);
+    // MARKETING / leads
+    const gate=this.productGate();
+    let mktcap=this.staffCap("MARKETING")+alloc.MARKETING*FOUNDER_CONV.MARKETING;
+    const paid=(plan.marketing_spend/CPL)*this.toolMult("marketing_efficiency_mult");
+    const brandL=this.k.brand*1.5,agency=this.agencyLeads(gate),bonus=log._lead||0;
+    const raw=Math.max(0,(mktcap+paid+brandL+agency+bonus)*gate*this.marketFactor());
+    this.k.brand=Math.min(100,this.k.brand+this.employees.filter(e=>e.status==="Active").reduce((s,e)=>s+((ROLE_BY_NAME[e.role]||{}).brand_per_month||0),0)+(plan.marketing_spend>3000?1:0));
+    const qualified=raw*this.qual;this.pipeline.fresh+=qualified;
+    const pipeAvail=this.pipeAvail();
+    const sales=this.staffCap("SALES")+alloc.SALES*FOUNDER_CONV.SALES+this.toolEffect("sales_capacity_flat");
+    const processed=Math.min(sales,pipeAvail),win=this.winRate(),newC=Math.round(processed*win);
+    this.consumePipeline(processed);this.pipeAge();
+    // SUCCESS / churn
+    const support=this.staffCap("SUCCESS")+alloc.SUCCESS*FOUNDER_CONV.SUCCESS+this.toolEffect("support_capacity_flat");
+    this.updateSatisfaction(support);const churned=this.updateChurn(support,(log._spike||0)+priceSpike);
+    this.customers=Math.max(0,this.customers+newC-churned);
+    this.mrr=this.customers*this.price*(1+(log._mrr||0));
+    this.updatePeople(alloc,log);
+    // P&L
+    const infra=INFRA_FIXED+this.customers*this.infra_pc, pay=this.mrr*PAYMENT_RATE;
+    const act=this.employees.filter(e=>e.status==="Active");
+    const salBy=d=>act.filter(e=>e.domain===d).reduce((s,e)=>s+e.salary,0);
+    const salEng=salBy("ENGINEERING"),salSM=salBy("SALES")+salBy("MARKETING"),salCS=salBy("SUCCESS"),salGA=salBy("OPS");
+    let tRND=0,tSM=0,tCOGS=0;
+    for(const id in this.tools){if(this.tools[id].active_in>this.month)continue;const fc=TOOLS[id].fc,mc=TOOLS[id].monthly_cost;
+      if(fc==="RND")tRND+=mc;else if(fc==="SM")tSM+=mc;else tCOGS+=mc;}
+    const cogs=infra+pay+salCS+tCOGS, gross=this.mrr-cogs;
+    const rnd=salEng+tRND, sm=salSM+plan.marketing_spend+tSM, ga=salGA+FIXED_OPEX;
+    const opex=rnd+sm+ga, op_income=gross-opex;
+    const exceptional=log._cash||0, financing=log._financing||0, net_income=op_income+exceptional;
+    const setup=log._setup||0, burn=cogs+opex;
+    this.net_pl=op_income;this.cash+=op_income+exceptional;this.burn=burn;
+    this.runway=this.net_pl>=0?99:Math.max(0,this.cash/Math.max(1,-this.net_pl));
+    // market / competitor drift for next month
+    const mkt_prev=this.market, comp_prev=this.competitor;
+    this.market=clamp(this.market+this.uniform(-this.diff.market_vol,this.diff.market_vol)+(50-this.market)*0.05,5,95);
+    this.competitor=clamp(this.competitor+this.diff.comp_growth+this.uniform(-0.4,0.7)-(this.k.brand>this.competitor?0.25:0),0,100);
+    this.updateStatus(sales,support,pipeAvail,processed);
+    const conv=qualified>0?newC/Math.max(1,qualified):0;
+    const fin={month:this.month,revenue:this.mrr,cogs_infra:infra,cogs_pay:pay,cogs_cs:salCS,cogs_tools:tCOGS,
+      cogs,gross,rnd,sm,ga,opex,op_income,exceptional,financing,net_income,
+      cash_open,setup,operating_cf:net_income,investing_cf:-setup,financing_cf:financing,
+      net_change:net_income-setup+financing,cash_close:this.cash,
+      new_customers:newC,churned,customers:this.customers,sm_spend:sm,marketing:plan.marketing_spend,
+      churn_pct:this.k.churn,readiness:this.k.readiness,price:this.price};
+    // rich report block
+    const rep={month:this.month,raw:raw,qualified:qualified,pipeAvail:pipeAvail,processed:processed,won:newC,churned,
+      win:win,conv:conv,eng_cap:this.staffCap("ENGINEERING")+alloc.ENGINEERING*FOUNDER_CONV.ENGINEERING,
+      eng_effective:eng,readinessGain:readinessGain,drag:1-drag,debt_prev,debt_now:this.k.tech_debt,
+      morale:this.k.morale,morale_prev,readiness_prev,support,price:this.price,oldPrice,priceSpike,
+      mkt_prev,mkt_now:this.market,comp_prev,comp_now:this.competitor,
+      cap_mult:0.5+0.5*this.k.morale,sales_cap:sales,marketF:this.marketFactor(),priceF:this.priceFactor(),compF:this.competitorFactor()};
+    Object.assign(log,{cash:Math.round(this.cash),mrr:Math.round(this.mrr),customers:this.customers,
+      new_customers:newC,churned,net_pl:Math.round(this.net_pl),burn:Math.round(burn),
+      runway:Math.round(this.runway*10)/10,readiness:Math.round(this.k.readiness*10)/10,
+      csat:Math.round(this.k.csat),nps:Math.round(this.k.nps),churn_pct:this.k.churn,
+      raw_leads:Math.round(raw),processed:Math.round(processed),win,status:this.status,
+      bottleneck:this.bottleneck,focus:Math.round(T.avail*10)/10,team:act.length,fin,rep,price:this.price});
+    this.narrative(log,pipeAvail,processed,support);
+    this.history.push(log);this.checkEndings();if(!this.ended)this.refreshPool();this._turn=null;
+    return log;}
+  updateStatus(sales,support,avail,processed){
+    const b=[];if(this.k.readiness<LAUNCH_FLOOR)b.push(["Product",LAUNCH_FLOOR-this.k.readiness]);
+    if(avail>sales*1.2&&avail>20)b.push(["Sales capacity",avail-sales]);
+    if(this.customers>support&&this.customers>5)b.push(["Support capacity",this.customers-support]);
+    if(this.k.churn>0.08)b.push(["Retention",this.k.churn*100]);
+    if(this.competitor>60)b.push(["Competition",this.competitor-50]);
+    b.sort((x,y)=>y[1]-x[1]);this.bottleneck=b[0]?b[0][0]:"-";this.bottleneck2=b[1]?b[1][0]:"-";
+    if(this.cash<=0)this.status="Cash Death";
+    else if(this.k.readiness<LAUNCH_FLOOR&&this.mrr===0)this.status="Pre-traction";
+    else if(this.customers===0)this.status="Building";
+    else if(this.k.churn>0.12)this.status="Retention crisis";
+    else if(this.bottleneck==="Sales capacity")this.status="Sales bottleneck";
+    else if(this.bottleneck==="Support capacity")this.status="Support bottleneck";
+    else if(this.net_pl>=0)this.status="Healthy scaling";else this.status="Growing, cash-burning";
+    if(this.runway<3&&this.net_pl<0)this.risk="Critical";else if(this.runway<6&&this.net_pl<0)this.risk="High";
+    else if(this.net_pl<0)this.risk="Medium";else this.risk="Low";}
+  narrative(log,avail,processed,support){const n=log.notes;
+    if(this.k.readiness<LAUNCH_FLOOR)n.push("Product not market-ready ("+Math.round(this.k.readiness)+"/"+LAUNCH_FLOOR+"); sales suppressed.");
+    if(avail>processed*1.3&&avail>20)n.push("Pipeline backlog: "+Math.round(avail)+" available vs "+Math.round(processed)+" processed — add sales.");
+    if(this.customers>support&&this.customers>5)n.push("Support overloaded: "+this.customers+" customers vs "+Math.round(support)+" capacity.");
+    if(log.new_customers>0)n.push("Won "+log.new_customers+" customers at "+Math.round(log.win*100)+"% win rate.");}
+  checkEndings(){
+    if(this.cash<=0){this.ended=true;this.ending="Shutdown (Cash Death)";return;}
+    if(this.k.morale<=0.15){this.ended=true;this.ending="Founder Burnout";return;}
+    const act=this.employees.filter(e=>e.status==="Active");
+    if(this.pending.length===0&&act.length>=4&&act.every(e=>e.morale<0.3)){this.ended=true;this.ending="Team Walkout";return;}
+    if(this.k.legal>=95){this.ended=true;this.ending="Legal/Compliance Collapse";return;}
+    if(this.month>=this.horizon){this.ended=true;this.ending=this.finalEnding();}}
+  finalEnding(){const arr=this.mrr*12;
+    if(arr>=20000000)return"Unicorn Trajectory";
+    if(arr>=3000000&&this.net_pl>0)return"Venture-Scale SaaS";
+    if(this.net_pl>0&&arr>=600000)return"Profitable Niche Business";
+    if(arr<300000)return"Zombie Company";return"Sub-scale Survivor";}
+  finalScore(){const arr=this.mrr*12;const business=Math.min(100,arr/3000000*100);
+    const gm=this.mrr===0?0:Math.max(0,(this.mrr-(INFRA_FIXED+this.customers*this.infra_pc+this.mrr*PAYMENT_RATE))/this.mrr)*100;
+    const financial=0.5*gm+0.5*(this.net_pl<0?Math.min(100,Math.max(0,this.runway/12*100)):100);
+    const love=Math.max(0,Math.min(100,(this.k.nps+100)/2*0.5+this.k.csat*0.5));
+    const team=this.k.morale*100,product=this.k.readiness,resilience=Math.max(0,100-this.k.legal-Math.max(0,(99-this.k.uptime)*2));
+    const total=0.30*business+0.20*financial+0.20*love+0.15*team+0.10*product+0.05*resilience;
+    return{ending:this.ending,score:Math.round(total*10)/10,arr:Math.round(arr),customers:this.customers,months:this.month,
+      breakdown:{Business:business,Financial:financial,"Customer love":love,Team:team,Product:product,Resilience:resilience}};}
+  // ---- equity / valuation / fundraising ----
+  issueEquity(name,type,pct){pct=clamp(pct,0,0.95);for(const h of this.cap)h.pct*=(1-pct);this.cap.push({name,type,pct,month:this.month});this.normalizeCap();}
+  normalizeCap(){const s=this.cap.reduce((a,h)=>a+h.pct,0)||1;this.cap.forEach(h=>h.pct/=s);}
+  founderPct(){const f=this.cap.find(h=>h.name===this.founder);return f?f.pct:(this.cap[0]?this.cap[0].pct:0);}
+  valuation(){const arr=this.mrr*12;
+    if(arr<=0)return Math.round((this.k.readiness/100)*700000+this.customers*4000+(this.cofounder?250000:0)+(this.k.brand/100)*150000);
+    let g=0;const h=this.history;if(h.length>=4){const past=h[h.length-4].mrr||0;if(past>0)g=this.mrr/past-1;}
+    let mult=5+clamp(g*8,-2.5,6)+clamp((this.market-50)/25,-1,1.5)-clamp((this.k.churn-0.03)*40,0,3.5)+clamp((this.k.brand-30)/70,-0.5,1.5);
+    mult=clamp(mult,2.5,15);return Math.round(arr*mult);}
+  netWorth(){return Math.round(this.founderPct()*this.valuation());}
+  offeredPreMoney(){return Math.round(this.valuation()*clamp(0.8+0.4*(this.market/100),0.7,1.3));}
+  roundName(){const seq=["Pre-seed","Seed","Series A","Series B","Series C","Series D","Series E"];return seq[Math.min(this.rounds.length,seq.length-1)];}
+  applyRaise(plan,log){if(!plan||!plan.raise)return;const r=plan.raise,pre=r.preMoney,amt=r.amount;const dil=amt/(pre+amt);
+    this.cash+=amt;log._financing+=amt;this.issueEquity(r.name,"investor",dil);
+    this.rounds.push({name:r.name,amount:amt,preMoney:pre,post:pre+amt,dilution:dil,month:this.month});
+    log.notes.push("Raised "+fmtMoney(amt)+" ("+r.name+") at "+fmtMoney(pre)+" pre — "+(dil*100).toFixed(1)+"% dilution.");}
+  addCofounder(opt){if(this.cofounder)return false;this.issueEquity(opt.name,"cofounder",opt.equity);
+    this.base_focus+=opt.focus;this.k.morale=clamp(this.k.morale+0.05,0.1,1);if(opt.brand)this.k.brand=clamp(this.k.brand+opt.brand,0,100);
+    this.cofounder={name:opt.name,type:opt.type,equity:opt.equity,focus:opt.focus,domain:opt.domain};
+    if(opt.domain)this.employees.push({eid:"e"+(++this._eid),name:opt.name,role:opt.role,domain:opt.domain,level:"Founder",salary:0,
+      cap:opt.cap,skill:1.2,culture:1.1,loyalty:0.97,burnout:0.6,morale:0.9,months:0,hidden:[],revealed:[],status:"Active",is_cofounder:true});
+    return true;}
+  toJSON(){const o={};for(const kk in this)if(kk!=="diff"&&kk!=="_turn")o[kk]=this[kk];return o;}
+  static fromJSON(o){const g=new Game(o.seed,o.difficulty,o.horizon,o.archetype||"b2b");Object.assign(g,o);g.diff=DIFFICULTY[o.difficulty];g._turn=null;return g;}
+}
+function fmtMoney(n){return (n<0?"-$":"$")+Math.abs(Math.round(n)).toLocaleString();}
+
+/* persistence */
+const Store={mem:{},get(k){try{return localStorage.getItem(k);}catch(e){return (k in this.mem)?this.mem[k]:null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){this.mem[k]=v;}}};
+const SAVE_KEY="startupsim_save_v1",PREF_KEY="startupsim_prefs_v1";
+
+/* =====================================================================
+   UI CONTROLLER
+===================================================================== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const fmt=fmtMoney;
+const fmtk=n=>{const a=Math.abs(n);return (n<0?"-$":"$")+(a>=1e6?(a/1e6).toFixed(2)+"M":a>=1e3?(a/1e3).toFixed(1)+"k":Math.round(a));};
+let G,plan,curView="operate",prefs={autoReport:true};
+
+function loadPrefs(){try{const p=JSON.parse(Store.get(PREF_KEY));if(p)prefs=Object.assign(prefs,p);}catch(e){}}
+function savePrefs(){Store.set(PREF_KEY,JSON.stringify(prefs));}
+
+function freshPlan(){return{marketing_spend:0,price:G?G.price:400,focus_allocation:{ENGINEERING:0,SALES:0,MARKETING:0,SUCCESS:0,OPS:0},
+  offers:new Map(),offerSalary:{},tool_purchases:new Set(),interviewed:new Set(),fires:new Set(),raise:null};}
+function allocSum(){return DOMAINS.reduce((s,d)=>s+plan.focus_allocation[d],0)+plan.interviewed.size;}
+function focusMax(){return Math.floor(G.availableFocus());}
+
+function startGame(seed,difficulty,company,founder,horizon,archetype){
+  G=new Game(seed,difficulty,horizon||48,archetype||"b2b");G.newGame(company||"Acme",founder||"You");
+  plan=freshPlan();$("#hSeed").innerHTML='seed <b>'+seed+'</b>';
+  $("#log").innerHTML='<div class="faint">Press <b>Start Month</b> to run your first month.</div>';
+  renderAll();
+}
+function renderAll(){renderHeader();renderKpis();renderDomains();renderPrice();renderPool();renderShop();renderTeam();renderFocusMeter();
+  $("#mkt").value=plan.marketing_spend;$("#mktAmt").textContent=fmt(plan.marketing_spend);
+  if(curView==="financials")renderFinancials();
+  if(curView==="report")renderReportView();
+  if(curView==="equity")renderEquity();
+  renderCompany();
+  $("#opHint").textContent="Pricing: lower price wins more deals but earns less per seat; raising price on existing customers stings churn for a month. The market index and competitor shift every month — watch them.";
+  $("#bottomNote").textContent=G.product_type+" · "+G.difficulty+" · horizon "+G.horizon+"mo · "+(Store.get(SAVE_KEY)?"autosaves each month":"in-memory session");}
+function renderHeader(){
+  $("#hFounder").textContent=G.founder;$("#hCompany").textContent=G.company;$("#hMonth").textContent=G.month;
+  $("#hProd").textContent=G.product_type+" · "+fmt(G.price)+"/mo";
+  const sc=$("#hStatus");sc.textContent=G.status;sc.className="pill "+(G.status.includes("Death")||G.status.includes("crisis")?"bad":(G.status.includes("Healthy")?"ok":"warn"));
+  const r=$("#hRisk");r.textContent="Risk: "+G.risk;r.className="pill "+(G.risk==="Critical"||G.risk==="High"?"bad":(G.risk==="Low"?"ok":"warn"));}
+function kpi(lbl,val,sub,cls,bar){return '<div class="kpi '+(cls||"")+'">'+(cls==="cash"||cls==="focus"?'<i class="edge"></i>':"")+
+  '<div class="lbl">'+lbl+'</div><div class="val">'+val+'</div>'+(sub?'<div class="sub">'+sub+'</div>':"")+(bar||"")+'</div>';}
+function renderKpis(){const k=G.k;const runway=G.runway>=99?"∞":G.runway+"mo";
+  const prodBar='<div class="bar prod"><i style="width:'+Math.min(100,k.readiness)+'%"></i></div>';
+  const compBar='<div class="bar comp"><i style="width:'+Math.min(100,G.competitor)+'%"></i></div>';
+  const mktBar='<div class="bar mkt"><i style="width:'+Math.min(100,G.market)+'%"></i></div>';
+  $("#kpis").innerHTML=
+    kpi("Cash",fmtk(G.cash),"runway "+runway,"cash")+
+    kpi("Founder Focus",focusMax(),"per month","focus")+
+    kpi("MRR",fmtk(G.mrr),"ARR "+fmtk(G.mrr*12))+
+    kpi("Customers",G.customers,"churn "+(k.churn*100).toFixed(1)+"%")+
+    kpi("Net P&amp;L",fmtk(G.net_pl),"burn "+fmtk(G.burn))+
+    kpi("Price / seat",fmt(G.price),(G.price>G.ref_price?"premium":G.price<G.ref_price?"discount":"at reference"),"price")+
+    kpi("Product",Math.round(k.readiness)+"/100",(k.readiness<LAUNCH_FLOOR?"below launch floor":"market-ready"),"",prodBar)+
+    kpi("Market index",Math.round(G.market),(G.market>=55?"tailwind":G.market<=45?"headwind":"neutral"),"",mktBar)+
+    kpi("Competitor",Math.round(G.competitor),(G.competitor>60?"intense":G.competitor>40?"rising":"mild"),"",compBar)+
+    kpi("CSAT",Math.round(k.csat),"NPS "+Math.round(k.nps))+
+    kpi("Team",G.employees.filter(e=>e.status==="Active").length,(G.pending.length?("+"+G.pending.length+" joining"):"active"))+
+    kpi("Net worth",fmtk(G.netWorth()),(G.founderPct()*100).toFixed(0)+"% of "+fmtk(G.valuation()))+
+    kpi("Bottleneck",'<span style="font-size:13px">'+G.bottleneck+"</span>","then "+G.bottleneck2);}
+function renderFocusMeter(){const used=allocSum(),max=focusMax();
+  $("#fUsed").textContent=used;$("#fMax").textContent=max;
+  const upct=max?Math.min(100,used/max*100):0;
+  $("#fFill").style.width=upct+"%";$("#fRsv").style.left=upct+"%";$("#fRsv").style.width=(100-upct)+"%";}
+function renderDomains(){const max=focusMax(),used=allocSum();
+  $("#domains").innerHTML=DOMAINS.map(d=>{const cap=G.staffCap(d).toFixed(0);const staffed=G.domainStaffed(d);
+    const v=plan.focus_allocation[d];const cov=staffed?'<span class="cov">staffed ·</span> ':"";
+    return '<div class="domrow"><div class="dn"><div class="nm">'+d+'</div><div class="meta">'+cov+'capacity '+cap+' · +'+FOUNDER_CONV[d]+'/focus</div></div>'+
+      '<div class="stepper amber"><button data-fm="'+d+'" '+(v<=0?"disabled":"")+'>−</button><span class="v">'+v+'</span><button data-fp="'+d+'" '+(used>=max?"disabled":"")+'>+</button></div></div>';}).join("");
+  $$("[data-fp]").forEach(b=>b.onclick=()=>{if(allocSum()<focusMax()){plan.focus_allocation[b.dataset.fp]++;renderDomains();renderFocusMeter();}});
+  $$("[data-fm]").forEach(b=>b.onclick=()=>{if(plan.focus_allocation[b.dataset.fm]>0){plan.focus_allocation[b.dataset.fm]--;renderDomains();renderFocusMeter();}});}
+function renderPrice(){const ref=G.ref_price;const min=Math.max(5,Math.round(ref*0.3)),max=Math.round(ref*3);
+  const step=ref>=1000?50:ref>=300?10:5;const sl=$("#price");sl.min=min;sl.max=max;sl.step=step;sl.value=clamp(plan.price,min,max);
+  $("#priceVal").textContent=fmt(plan.price);
+  const dpct=Math.round((plan.price/ref-1)*100);
+  const pf=clamp(Math.pow(ref/plan.price,PRICE_ELASTICITY),0.35,1.9);
+  const conv=Math.round((pf-1)*100);
+  $("#priceNote").innerHTML="suggested "+fmt(ref)+" · "+(dpct===0?"at reference":(dpct>0?"+"+dpct+"% premium":dpct+"% discount"))+
+    " · conversion "+(conv>=0?"+":"")+conv+"%"+(plan.price>G.price&&G.customers>0?' · <span style="color:var(--bad)">raising price will spike churn this month</span>':"");}
+function skillWord(x){return x>=1.2?"exceptional":x>=1.05?"strong":x>=0.9?"solid":x>=0.75?"weak":"poor";}
+function acceptClass(p){return p>=0.75?"hi":p>=0.45?"mid":"lo";}
+function renderPool(){const max=focusMax();
+  $("#poolBlk").innerHTML=G.pool.map(c=>{const queued=plan.offers.has(c.cid);const seen=plan.interviewed.has(c.cid);
+    const canIv=seen||allocSum()<max;
+    if(!(c.cid in plan.offerSalary))plan.offerSalary[c.cid]=c.ideal;
+    const offer=plan.offerSalary[c.cid];const ratio=offer/c.ideal;const p=acceptProb(ratio);
+    let reveal="";
+    if(seen){const traits=c._hidden.length?c._hidden.map(t=>'<span class="tr">◆ '+(TRAIT_DESC[t]||t)+'</span>').join("<br>"):'<span class="faint">no notable hidden traits</span>';
+      reveal='<div class="reveal-box">true skill <b>'+c._sk.toFixed(2)+'</b> ('+skillWord(c._sk)+') · culture fit <b>'+c._cf.toFixed(2)+'</b> ('+skillWord(c._cf)+')<br>'+traits+'</div>';}
+    const minS=Math.round(c.ideal*0.6),maxS=Math.round(c.ideal*1.4),stepS=c.ideal>=10000?500:250;
+    const overUnder=ratio>1.02?'<span class="hi">overpay → +morale/loyalty</span>':ratio<0.98?'<span class="lo">below ask → attrition risk</span>':'<span class="mid">at market</span>';
+    const offerBox='<div class="offerbox"><div class="row"><span class="lbl">Offer</span>'+
+      '<input type="range" data-os="'+c.cid+'" min="'+minS+'" max="'+maxS+'" step="'+stepS+'" value="'+clamp(offer,minS,maxS)+'" style="flex:1">'+
+      '<span class="sv">'+fmt(offer)+'</span></div>'+
+      '<div class="accept">acceptance <b class="'+acceptClass(p)+'">'+Math.round(p*100)+'%</b> · suggested '+fmt(c.ideal)+' · '+overUnder+'</div></div>';
+    return '<div class="item"><div class="top"><span class="role">'+c.role+'</span>'+
+      '<span class="band '+c.skill_band+'">'+c.skill_band+'</span><span class="band '+c.culture_band+'">fit '+c.culture_band+'</span>'+
+      '<span class="price">'+fmt(c.ideal)+'/mo</span></div>'+
+      '<div class="meta">'+c.name+' · joins +'+c.join_delay+'mo · '+c.domain+'</div>'+reveal+offerBox+
+      '<div class="btns">'+
+        '<button class="mini iv'+(seen?" on":"")+'" data-iv="'+c.cid+'" '+(canIv?"":"disabled")+'>'+(seen?"✓ Interviewed":"Interview · 1◇")+'</button>'+
+        '<button class="mini hire'+(queued?" on":"")+'" data-hire="'+c.cid+'">'+(queued?"✓ Offer queued":"Queue offer")+'</button>'+
+      '</div></div>';}).join("");
+  $$("[data-hire]").forEach(b=>b.onclick=()=>{const id=b.dataset.hire;
+    if(plan.offers.has(id))plan.offers.delete(id);else plan.offers.set(id,plan.offerSalary[id]);renderPool();});
+  $$("[data-iv]").forEach(b=>b.onclick=()=>{const id=b.dataset.iv;
+    if(plan.interviewed.has(id))plan.interviewed.delete(id);else{if(allocSum()>=focusMax())return;plan.interviewed.add(id);}
+    renderPool();renderFocusMeter();renderDomains();});
+  $$("[data-os]").forEach(s=>s.oninput=()=>{const id=s.dataset.os;plan.offerSalary[id]=+s.value;
+    if(plan.offers.has(id))plan.offers.set(id,+s.value);renderPool();});}
+function renderShop(){
+  $("#shopBlk").innerHTML=Object.entries(TOOLS).map(([id,t])=>{const owned=!!G.tools[id];const on=plan.tool_purchases.has(id);
+    return '<div class="item"><div class="top"><span class="role">'+t.name+'</span><span class="band Solid">'+t.category+'</span>'+
+      '<span class="price">'+fmt(t.monthly_cost)+'/mo</span></div>'+
+      '<div class="meta">'+t.desc+(t.setup_cost?(" · setup "+fmt(t.setup_cost)):"")+(t.delay?(" · +"+t.delay+"mo"):"")+'</div>'+
+      (owned?'<div class="btns"><button class="mini buy on" disabled>✓ Owned</button></div>':
+        '<div class="btns"><button class="mini buy'+(on?" on":"")+'" data-buy="'+id+'">'+(on?"✓ Purchase queued":"Buy")+'</button></div>')+'</div>';}).join("");
+  $$("[data-buy]").forEach(b=>b.onclick=()=>{const id=b.dataset.buy;plan.tool_purchases.has(id)?plan.tool_purchases.delete(id):plan.tool_purchases.add(id);renderShop();});}
+function renderTeam(){const act=G.employees.filter(e=>e.status==="Active");$("#teamTag").textContent=act.length+" active";
+  if(!act.length){$("#team").innerHTML='<div class="faint">No employees yet — you are the whole company.</div>';return;}
+  $("#team").innerHTML=act.map(e=>{const rev=e.revealed.length?(' · <span style="color:var(--accent)">'+e.revealed.map(t=>TRAIT_DESC[t]||t).join("; ")+'</span>'):(e.hidden.length?' · <span class="faint">traits not yet revealed</span>':"");
+    const mood=e.morale<0.4?'<span style="color:var(--bad)">low morale</span>':(e.morale<0.6?'<span style="color:var(--warn)">ok</span>':'<span style="color:var(--good)">good</span>');
+    const fired=plan.fires.has(e.eid);
+    return '<div class="item'+(fired?" fired":"")+'"><div class="top"><span class="role">'+e.role+'</span><span class="meta" style="margin-left:auto">'+mood+'</span></div>'+
+      '<div class="meta">'+e.name+' · '+e.domain+' · m'+e.months+' · '+fmt(e.salary)+'/mo'+rev+'</div>'+
+      '<div class="btns"><button class="mini fire'+(fired?" on":"")+'" data-fire="'+e.eid+'">'+(fired?"✓ Will let go (½mo severance)":"Let go")+'</button></div></div>';}).join("");
+  $$("[data-fire]").forEach(b=>b.onclick=()=>{const id=b.dataset.fire;plan.fires.has(id)?plan.fires.delete(id):plan.fires.add(id);renderTeam();});}
+
+function planObj(){const offers=[];plan.offers.forEach((salary,cid)=>offers.push({cid,salary}));
+  return{marketing_spend:plan.marketing_spend,price:plan.price,focus_allocation:plan.focus_allocation,
+    offers,tool_purchases:[...plan.tool_purchases],interviews:plan.interviewed.size,fires:[...plan.fires],raise:plan.raise};}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function commitMonth(){
+  $("#startBtn").disabled=true;
+  const wks=$$("#ticker .wk");wks.forEach(w=>w.classList.remove("on"));
+  for(let i=0;i<4;i++){await sleep(120);wks[i].classList.add("on");}
+  await sleep(140);
+  const res=G.startMonth(planObj());
+  handleTurnResult(res);
+}
+function handleTurnResult(res){
+  if(res&&res.needEvent){showEvent(res.ev);return;}
+  finishTurn(res);
+}
+function finishTurn(log){
+  $$("#ticker .wk").forEach(w=>w.classList.remove("on"));
+  renderLog(log);plan=freshPlan();renderAll();$("#startBtn").disabled=false;
+  autosave();
+  if(G.ended){showEnd();return;}
+  if(prefs.autoReport)showReportModal(log);
+}
+function renderLog(log){const up=v=>v>=0?"up":"down";const e=document.createElement("div");e.className="entry";
+  e.innerHTML='<div class="h"><span class="m">M'+log.month+'</span><span>'+log.status+'</span><span class="st">bottleneck: '+log.bottleneck+'</span></div>'+
+    '<div class="nums">cash '+fmt(log.cash)+' · MRR '+fmt(log.mrr)+' · cust '+log.customers+' <span class="delta up">(+'+log.new_customers+'</span>/<span class="delta down">-'+log.churned+')</span> · net <span class="delta '+up(log.net_pl)+'">'+fmt(log.net_pl)+'</span></div>'+
+    log.events.map(ev=>'<div class="evline">! ['+ev.severity+'] '+ev.title+' → '+ev.choice+'</div>').join("")+
+    log.joiners.map(j=>'<div class="note">+ '+j+' joined</div>').join("")+
+    log.declines.map(d=>'<div class="note">✗ '+d+'</div>').join("")+
+    log.fires.map(f=>'<div class="note">⊘ let go: '+f+'</div>').join("")+
+    log.leavers.map(l=>'<div class="note">– '+l+'</div>').join("")+
+    log.notes.slice(0,3).map(n=>'<div class="note">'+n+'</div>').join("")+
+    log.reveals.map(r=>'<div class="reveal">★ '+r+'</div>').join("");
+  const box=$("#log");if(box.querySelector(".faint"))box.innerHTML="";box.prepend(e);}
+
+function showEvent(E){const{ev,choices,reactive,index,total}=E;
+  $("#evModal").innerHTML='<div class="sev '+ev.severity+'">'+ev.severity+' · '+ev.category+(total>1?'<span class="evq">event '+index+' of '+total+'</span>':"")+'</div><h2>'+ev.title+'</h2><p>'+ev.desc+'</p>'+
+    choices.map((c,i)=>{const fc=c.effects.focus_cost||0;const locked=fc>reactive+1e-6;
+      return '<button class="choice'+(c._cond?" cond":"")+(locked?" locked":"")+'" '+(locked?"disabled":'data-ci="'+i+'"')+'>'+
+        c.label+(c._cond?' <span style="color:var(--good)">◆ specialist</span>':"")+'<span class="ef">'+effLabel(c.effects)+(fc?(' · <span class="lock">◇ '+fc+' focus'+(locked?" (need reserve)":"")+'</span>'):"")+'</span></button>';}).join("")+
+    '<div class="hint">Focus reserve left this month: '+reactive.toFixed(1)+'. Choices needing more are locked.</div>';
+  $("#evScrim").classList.add("on");
+  $$("#evModal .choice[data-ci]").forEach(b=>b.onclick=()=>{$("#evScrim").classList.remove("on");handleTurnResult(G.resolveEvent(+b.dataset.ci));});}
+function effLabel(fx){const parts=[];const m={cash:"cash",financing:"capital",mrr_pct:"MRR",csat:"CSAT",nps:"NPS",brand:"brand",readiness:"product",uptime:"uptime",security:"security",legal_risk:"legal",churn_spike:"churn",morale:"morale",lead_bonus:"leads",market:"market",competitor:"competitor",tech_debt:"tech debt",customers:"customers"};
+  for(const key in fx){if(key==="focus_cost"||key==="lose_top_eng"||key==="salary_bump_top_eng"||key==="_holder")continue;let v=fx[key],s;
+    if(key==="dilute"){parts.push(Math.round(v*100)+"% dilution");continue;}
+    if(key==="cash"||key==="financing")s=fmt(v);else if(key==="mrr_pct"||key==="churn_spike")s=(v>0?"+":"")+Math.round(v*100)+"%";else s=(v>0?"+":"")+v;
+    parts.push(s+" "+(m[key]||key));}
+  if(fx.lose_top_eng)parts.push("lose top engineer");if(fx.salary_bump_top_eng)parts.push("+20% top-eng salary");
+  return parts.length?parts.join(", "):"no direct effect";}
+
+/* ---------- MONTH REPORT ---------- */
+function deltaSpan(v,digits,suffix){suffix=suffix||"";const d=+v.toFixed(digits||0);
+  if(d>0)return '<span class="deltaup">▲ '+d+suffix+'</span>';if(d<0)return '<span class="deltadn">▼ '+Math.abs(d)+suffix+'</span>';return '<span class="deltaflat">– 0'+suffix+'</span>';}
+function reportHTML(log){const r=log.rep,f=log.fin;const prev=G.history[G.history.length-2];
+  const conv=(r.conv*100);
+  const funnel=(()=>{const stages=[["Raw leads",r.raw],["Qualified",r.qualified],["Pipeline worked",r.processed],["Won",r.won]];
+    const mx=Math.max(1,r.raw);
+    return '<div class="funnel">'+stages.map(([n,v])=>'<div class="fstage"><i style="width:'+Math.max(2,Math.min(100,v/mx*100))+'%"></i><div class="ftxt"><span>'+n+'</span><b>'+Math.round(v)+'</b></div></div>').join("")+'</div>';})();
+  const row=(k,v)=>'<div class="rrow"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
+  // verdicts
+  const good=[],bad=[];
+  if(r.won>0)good.push("Won "+r.won+" customers at "+Math.round(r.win*100)+"% win rate.");
+  if(r.pipeAvail>r.processed*1.3&&r.pipeAvail>20)bad.push("Sales couldn't work "+Math.round(r.pipeAvail-r.processed)+" available leads — capacity-limited.");
+  if(r.support<r.customers&&r.customers>5)bad.push("Support covered "+Math.round(r.support)+" of "+r.customers+" customers — churn pressure.");
+  if(r.readinessGain>3)good.push("Product gained "+r.readinessGain.toFixed(1)+" readiness this month.");
+  if(r.drag>0.1)bad.push("Tech debt dragged engineering output by "+Math.round(r.drag*100)+"%.");
+  if(r.morale<0.5)bad.push("Low morale ("+Math.round(r.morale*100)+") is cutting effective capacity to "+Math.round(r.cap_mult*100)+"%.");
+  else if(r.morale>0.7)good.push("Healthy morale keeps capacity near "+Math.round(r.cap_mult*100)+"%.");
+  if(r.priceSpike>0)bad.push("The price increase added "+(r.priceSpike*100).toFixed(1)+"% one-time churn.");
+  if(r.comp_now>60)bad.push("Competitor pressure is intense ("+Math.round(r.comp_now)+") — eroding win rate.");
+  if(f.financing>0)good.push("Raised "+fmt(f.financing)+" in outside capital.");
+  if(f.net_income>=0)good.push("Profitable this month: "+fmt(f.net_income)+" net.");
+  else good.length<1&&bad.push("Burning "+fmt(-f.net_income)+"/mo — runway "+(G.runway>=99?"∞":G.runway+"mo")+".");
+  const gv='<div class="verdict">'+good.slice(0,3).map(g=>'<div class="g">'+g+'</div>').join("")+bad.slice(0,3).map(b=>'<div class="b">'+b+'</div>').join("")+'</div>';
+  return '<div class="repgrid">'+
+    '<div class="rsec"><h4>Go-to-market funnel</h4>'+funnel+
+      row("Lead → customer conversion",conv.toFixed(1)+"%")+
+      row("Win rate",Math.round(r.win*100)+"% "+(prev?deltaSpan((r.win-prev.rep.win)*100,1,"pp"):""))+
+      row("Net new customers",(r.won-r.churned>=0?"+":"")+(r.won-r.churned)+" ("+r.won+" won / "+r.churned+" churned)")+
+      row("Price factor on conversion",((r.priceF-1)*100>=0?"+":"")+Math.round((r.priceF-1)*100)+"%")+
+    '</div>'+
+    '<div class="rsec"><h4>Product &amp; engineering</h4>'+
+      row("Readiness",Math.round(f.readiness)+"/100 "+deltaSpan(f.readiness-r.readiness_prev,1))+
+      row("Effective eng output",Math.round(r.eng_effective)+" units")+
+      row("Tech-debt drag",Math.round(r.drag*100)+"%")+
+      row("Tech debt",Math.round(r.debt_now)+" "+deltaSpan(r.debt_now-r.debt_prev,0))+
+      row("Uptime / security",Math.round(G.k.uptime)+"% / "+Math.round(G.k.security))+
+    '</div>'+
+    '<div class="rsec"><h4>People &amp; morale</h4>'+
+      row("Company morale",Math.round(r.morale*100)+" "+deltaSpan((r.morale-r.morale_prev)*100,0))+
+      row("Capacity multiplier",Math.round(r.cap_mult*100)+"% of nominal")+
+      row("Joined / left",'<span class="deltaup">+'+log.joiners.length+'</span> / <span class="deltadn">-'+(log.leavers.length+log.fires.length)+'</span>')+
+      (log.joiners.length?row("New hires",log.joiners.join(", ")):"")+
+      (log.declines.length?row("Declined offers",log.declines.join("; ")):"")+
+    '</div>'+
+    '<div class="rsec"><h4>Market &amp; money</h4>'+
+      row("Market index",Math.round(r.mkt_now)+" "+deltaSpan(r.mkt_now-r.mkt_prev,0))+
+      row("Competitor strength",Math.round(r.comp_now)+" "+deltaSpan(r.comp_now-r.comp_prev,0))+
+      row("Revenue / Gross margin",fmt(f.revenue)+" / "+(f.revenue>0?Math.round(f.gross/f.revenue*100):0)+"%")+
+      row("Net income",fmt(f.net_income)+(prev?" "+deltaSpan(f.net_income-prev.fin.net_income,0):""))+
+      row("Cash",fmt(f.cash_close)+" "+deltaSpan(f.cash_close-f.cash_open,0))+
+    '</div>'+
+    '</div>'+
+    '<div style="margin-top:12px"><h4 style="font-family:var(--disp);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 8px">What worked / what to fix</h4>'+gv+'</div>';
+}
+function showReportModal(log){
+  $("#repModal").innerHTML='<div class="sev Inbox">Month '+log.month+' closed<span class="evq">'+log.status+'</span></div><h2>Month Report</h2>'+
+    reportHTML(log)+
+    '<label class="chk"><input type="checkbox" id="autoRepChk" '+(prefs.autoReport?"checked":"")+'> show this report automatically each month</label>'+
+    '<div class="btnrow" style="margin-top:12px"><button class="btn" id="repToTab">Open in tab</button><button class="btn primary" id="repClose">Continue ▶</button></div>';
+  $("#repScrim").classList.add("on");
+  $("#repClose").onclick=()=>$("#repScrim").classList.remove("on");
+  $("#repToTab").onclick=()=>{$("#repScrim").classList.remove("on");switchView("report");};
+  $("#autoRepChk").onchange=e=>{prefs.autoReport=e.target.checked;savePrefs();};}
+function renderReportView(){const h=G.history;
+  if(!h.length){$("#reportBody").innerHTML='<div class="faint">No closed months yet. Run a month to see the report.</div>';return;}
+  const log=h[h.length-1];
+  $("#reportBody").innerHTML='<h3 style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;display:flex;margin-bottom:12px">Month '+log.month+' Report<span style="margin-left:auto;font-family:var(--mono);color:var(--dim);letter-spacing:.04em;text-transform:none;font-size:11px">'+log.status+'</span></h3>'+reportHTML(log);}
+
+function showEnd(){const s=G.finalScore();
+  const bars=Object.entries(s.breakdown).map(([nm,v])=>'<div class="r"><span class="nm">'+nm+'</span><div class="bar"><i style="width:'+Math.min(100,v)+'%"></i></div><b style="width:30px;text-align:right">'+Math.round(v)+'</b></div>').join("");
+  const good=/Profitable|Venture|Unicorn/.test(s.ending);
+  $("#endModal").innerHTML='<div class="sev '+(good?"Inbox":"Crisis")+'">Game Over · Month '+s.months+'</div><h2 style="font-size:22px">'+s.ending+'</h2>'+
+    '<div class="score" style="color:'+(good?"var(--good)":"var(--warn)")+'">'+s.score+'<span style="font-size:18px;color:var(--dim)"> / 100</span></div>'+
+    '<div class="dim" style="margin-top:6px">'+G.product_type+' · ARR '+fmt(s.arr)+' · '+s.customers+' customers · cash '+fmt(G.cash)+'</div>'+
+    '<div class="scbreak">'+bars+'</div><div class="btnrow"><button class="btn" id="viewFinBtn">Financials</button><button class="btn primary" id="againBtn">New Game</button></div>';
+  $("#endScrim").classList.add("on");
+  $("#againBtn").onclick=()=>{$("#endScrim").classList.remove("on");openNew();};
+  $("#viewFinBtn").onclick=()=>{$("#endScrim").classList.remove("on");switchView("financials");};}
+
+/* ---------- FINANCIALS ---------- */
+function switchView(v){curView=v;$$(".view").forEach(x=>x.classList.toggle("on",x.dataset.view===v));
+  $("#vOperate").style.display=v==="operate"?"":"none";$("#vReport").style.display=v==="report"?"":"none";$("#vFinancials").style.display=v==="financials"?"":"none";$("#vEquity").style.display=v==="equity"?"":"none";
+  if(v==="financials")renderFinancials();if(v==="report")renderReportView();if(v==="equity")renderEquity();}
+function renderFinancials(){renderMetrics();renderChart();renderPL();renderCF();}
+function renderMetrics(){const h=G.history;if(!h.length){$("#metrics").innerHTML='<div class="faint">No closed months yet — run a month to populate financials.</div>';return;}
+  const f=h[h.length-1].fin;const prev=h.length>1?h[h.length-2].fin:null;
+  const arpu=G.customers>0?f.revenue/G.customers:0;const gm=f.revenue>0?f.gross/f.revenue:0;
+  const cac=f.new_customers>0?f.sm/f.new_customers:null;
+  const ltv=(G.k.churn>0&&arpu>0)?arpu*gm/G.k.churn:null;
+  const payback=(cac&&arpu*gm>0)?cac/(arpu*gm):null;const ltvcac=(ltv&&cac)?ltv/cac:null;
+  const mom=prev&&prev.revenue>0?(f.revenue/prev.revenue-1)*100:null;const netNew=f.new_customers-f.churned;
+  const M=(lbl,val,sub,cls)=>'<div class="metric"><div class="lbl">'+lbl+'</div><div class="val'+(cls?" "+cls:"")+'">'+val+'</div><div class="sub">'+(sub||"")+'</div></div>';
+  $("#metrics").innerHTML=
+    M("MRR",fmtk(f.revenue),"ARR "+fmtk(f.revenue*12))+
+    M("MoM MRR growth",mom==null?"—":(mom>=0?"+":"")+mom.toFixed(1)+"%",(netNew>=0?"+":"")+netNew+" net customers",mom==null?"":(mom>=0?"good":"bad"))+
+    M("Gross margin",f.revenue>0?(gm*100).toFixed(0)+"%":"—","ARPU "+fmtk(arpu),gm>=0.7?"good":gm>=0.5?"warn":"bad")+
+    M("Net burn / income",fmtk(f.net_income),f.net_income>=0?"profitable":"runway "+(G.runway>=99?"∞":G.runway+"mo"),f.net_income>=0?"good":(G.runway<6?"bad":"warn"))+
+    M("CAC",cac==null?"—":fmtk(cac),"blended, S&M ÷ new")+
+    M("LTV",ltv==null?"—":fmtk(ltv),"ARPU × GM ÷ churn")+
+    M("LTV : CAC",ltvcac==null?"—":ltvcac.toFixed(1)+"×",ltvcac==null?"":(ltvcac>=3?"healthy (≥3×)":"thin (<3×)"),ltvcac==null?"":(ltvcac>=3?"good":"warn"))+
+    M("CAC payback",payback==null?"—":payback.toFixed(1)+" mo",payback==null?"":(payback<=12?"efficient (≤12mo)":"slow"),payback==null?"":(payback<=12?"good":"warn"));}
+function renderChart(){const h=G.history;if(h.length<2){$("#chart").innerHTML='<div class="faint">Run at least two months to plot a trajectory.</div>';return;}
+  const W=680,H=180,pad=8;const series=[["cash","var(--cash)",h.map(r=>r.cash)],["mrr","var(--accent)",h.map(r=>r.mrr)],
+    ["readiness","var(--violet)",h.map(r=>r.readiness)],["netpl","var(--bad)",h.map(r=>r.net_pl)]];
+  const n=h.length;const X=i=>pad+(W-2*pad)*(n<=1?0:i/(n-1));
+  let svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="none" style="display:block">';
+  svg+='<line x1="'+pad+'" y1="'+(H-pad)+'" x2="'+(W-pad)+'" y2="'+(H-pad)+'" stroke="#1a2230"/>';
+  for(const[name,col,arr]of series){const lo=Math.min(...arr),hi=Math.max(...arr);const rng=hi-lo||1;const Y=v=>pad+(H-2*pad)*(1-(v-lo)/rng);
+    let d="";arr.forEach((v,i)=>d+=(i?" L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1));
+    svg+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/>';}
+  svg+='</svg>';$("#chart").innerHTML=svg;}
+function statementTable(rows,months,cumLabel){const show=months.slice(-12);
+  let html='<table class="fin"><thead><tr><th class="lab">&nbsp;</th>';show.forEach(m=>html+='<th>M'+m.month+'</th>');html+='<th class="totcol">'+cumLabel+'</th></tr></thead><tbody>';
+  for(const row of rows){
+    if(row.head){html+='<tr class="head"><td class="lab">'+row.head+'</td>'+'<td></td>'.repeat(show.length+1)+'</tr>';continue;}
+    const cls=row.sub?"sub":row.net?"net":row.pct?"pct":"";
+    html+='<tr class="'+cls+'"><td class="lab'+(row.indent?" indent":"")+'">'+row.label+'</td>';
+    show.forEach(m=>{html+='<td>'+row.fmt(row.val(m.fin))+'</td>';});
+    html+='<td class="totcol">'+row.fmt(row.cum?row.cum(show.map(m=>m.fin),months.map(m=>m.fin)):"")+'</td></tr>';}
+  html+='</tbody></table>';return html;}
+function money(v){if(v===""||v==null||isNaN(v))return "—";const r=Math.round(v);return (r<0?'<span class="neg">('+Math.abs(r).toLocaleString()+')</span>':r.toLocaleString());}
+function pctf(v){if(v===""||v==null||isNaN(v))return "—";return (v*100).toFixed(0)+"%";}
+const sum=(arr,f)=>arr.reduce((s,x)=>s+f(x),0);
+function renderPL(){const h=G.history;if(!h.length){$("#plTable").innerHTML='<div class="faint">No data yet.</div>';return;}
+  const rows=[
+    {head:"Revenue"},
+    {label:"Subscription revenue",indent:1,val:f=>f.revenue,fmt:money,cum:(s,all)=>sum(all,f=>f.revenue)},
+    {head:"Cost of revenue"},
+    {label:"Hosting & infrastructure",indent:1,val:f=>-f.cogs_infra,fmt:money,cum:(s,all)=>-sum(all,f=>f.cogs_infra)},
+    {label:"Payment processing",indent:1,val:f=>-f.cogs_pay,fmt:money,cum:(s,all)=>-sum(all,f=>f.cogs_pay)},
+    {label:"Customer success (staff)",indent:1,val:f=>-f.cogs_cs,fmt:money,cum:(s,all)=>-sum(all,f=>f.cogs_cs)},
+    {label:"Support & reliability tools",indent:1,val:f=>-f.cogs_tools,fmt:money,cum:(s,all)=>-sum(all,f=>f.cogs_tools)},
+    {label:"Gross profit",sub:1,val:f=>f.gross,fmt:money,cum:(s,all)=>sum(all,f=>f.gross)},
+    {label:"Gross margin",pct:1,val:f=>f.revenue>0?f.gross/f.revenue:"",fmt:pctf,cum:(s,all)=>{const r=sum(all,f=>f.revenue);return r>0?sum(all,f=>f.gross)/r:"";}},
+    {head:"Operating expenses"},
+    {label:"Research & development",indent:1,val:f=>-f.rnd,fmt:money,cum:(s,all)=>-sum(all,f=>f.rnd)},
+    {label:"Sales & marketing",indent:1,val:f=>-f.sm,fmt:money,cum:(s,all)=>-sum(all,f=>f.sm)},
+    {label:"General & administrative",indent:1,val:f=>-f.ga,fmt:money,cum:(s,all)=>-sum(all,f=>f.ga)},
+    {label:"Operating income (EBITDA)",sub:1,val:f=>f.op_income,fmt:money,cum:(s,all)=>sum(all,f=>f.op_income)},
+    {label:"Operating margin",pct:1,val:f=>f.revenue>0?f.op_income/f.revenue:"",fmt:pctf,cum:(s,all)=>{const r=sum(all,f=>f.revenue);return r>0?sum(all,f=>f.op_income)/r:"";}},
+    {label:"Exceptional & one-time items",indent:1,val:f=>f.exceptional,fmt:money,cum:(s,all)=>sum(all,f=>f.exceptional)},
+    {label:"Net income",net:1,val:f=>f.net_income,fmt:money,cum:(s,all)=>sum(all,f=>f.net_income)},
+  ];
+  $("#plTable").innerHTML=statementTable(rows,h,"Cumulative");$("#plTag").textContent="monthly · USD · "+h.length+" months";}
+function renderCF(){const h=G.history;if(!h.length){$("#cfTable").innerHTML='<div class="faint">No data yet.</div>';return;}
+  const rows=[
+    {label:"Opening cash",val:f=>f.cash_open,fmt:money,cum:(s,all)=>all[0].cash_open},
+    {head:"Operating activities"},
+    {label:"Net income",indent:1,val:f=>f.net_income,fmt:money,cum:(s,all)=>sum(all,f=>f.net_income)},
+    {label:"Net cash from operations",sub:1,val:f=>f.operating_cf,fmt:money,cum:(s,all)=>sum(all,f=>f.operating_cf)},
+    {head:"Investing activities"},
+    {label:"Software & tooling setup",indent:1,val:f=>f.investing_cf,fmt:money,cum:(s,all)=>sum(all,f=>f.investing_cf)},
+    {label:"Net cash from investing",sub:1,val:f=>f.investing_cf,fmt:money,cum:(s,all)=>sum(all,f=>f.investing_cf)},
+    {head:"Financing activities"},
+    {label:"Investor capital",indent:1,val:f=>f.financing_cf,fmt:money,cum:(s,all)=>sum(all,f=>f.financing_cf)},
+    {label:"Net cash from financing",sub:1,val:f=>f.financing_cf,fmt:money,cum:(s,all)=>sum(all,f=>f.financing_cf)},
+    {label:"Net change in cash",sub:1,val:f=>f.net_change,fmt:money,cum:(s,all)=>sum(all,f=>f.net_change)},
+    {label:"Closing cash",net:1,val:f=>f.cash_close,fmt:money,cum:(s,all)=>all[all.length-1].cash_close},
+  ];
+  $("#cfTable").innerHTML=statementTable(rows,h,"Cumulative");$("#cfTag").textContent="indirect method · opening capital "+fmt(G.start_cash);}
+
+/* ---------- new game / persistence ---------- */
+function openNew(){
+  $("#newModal").innerHTML='<div class="sev Inbox">New Run</div><h2>Found a company</h2>'+
+    '<div class="field"><label>Founder</label><input id="inFounder" class="txt" value="'+(G?G.founder:"You")+'" style="flex:1"></div>'+
+    '<div class="field"><label>Company</label><input id="inCompany" class="txt" value="'+(G?G.company:"Acme")+'" style="flex:1"></div>'+
+    '<div class="field"><label>Product</label><select id="inArch">'+Object.entries(ARCHETYPES).map(([k,a])=>'<option value="'+k+'"'+(k==="b2b"?" selected":"")+'>'+a.name+' — '+a.blurb+' ('+fmt(a.price)+'/mo)</option>').join("")+'</select></div>'+
+    '<div class="field"><label>Difficulty</label><select id="inDiff"><option value="easy">Easy</option><option value="standard" selected>Standard</option><option value="hard">Hard</option></select></div>'+
+    '<div class="field"><label>Horizon</label><select id="inHorizon"><option value="48">48 months</option><option value="36">36 months</option><option value="120">120 months</option></select></div>'+
+    '<div class="field"><label>Seed</label><input id="inSeed" class="txt" placeholder="blank = random" style="flex:1"></div>'+
+    '<div class="btnrow" style="margin-top:14px"><button class="btn primary" id="goNew">▶ Start</button></div>'+
+    '<div class="hint">Difficulty scales event frequency, competitor aggression, market volatility, churn and starting product. Same seed + same choices = identical run.</div>';
+  $("#newScrim").classList.add("on");
+  $("#goNew").onclick=()=>{const founder=$("#inFounder").value||"You",company=$("#inCompany").value||"Acme";
+    const seed=$("#inSeed").value.trim()?(parseInt($("#inSeed").value)||hashStr($("#inSeed").value)):Math.floor(Math.random()*2147483647);
+    const horizon=parseInt($("#inHorizon").value)||48;
+    $("#newScrim").classList.remove("on");
+    startGame(seed>>>0,$("#inDiff").value,company,founder,horizon,$("#inArch").value);
+    switchView("operate");autosave();};
+}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function autosave(){try{Store.set(SAVE_KEY,JSON.stringify(G.toJSON()));}catch(e){}}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1800);}
+function saveGame(){autosave();toast("Game saved");}
+function loadGame(){const raw=Store.get(SAVE_KEY);if(!raw){toast("No saved game found");return;}
+  try{G=Game.fromJSON(JSON.parse(raw));plan=freshPlan();$("#hSeed").innerHTML='seed <b>'+G.seed+'</b>';
+    $("#log").innerHTML="";if(G.history.length)G.history.forEach(renderLog);else $("#log").innerHTML='<div class="faint">Press <b>Start Month</b> to run your first month.</div>';
+    renderAll();toast("Loaded month "+G.month);}catch(e){toast("Load failed");}}
+
+/* ---------- wiring ---------- */
+$("#startBtn").onclick=commitMonth;
+$("#mkt").oninput=e=>{plan.marketing_spend=+e.target.value;$("#mktAmt").textContent=fmt(plan.marketing_spend);};
+$("#price").oninput=e=>{plan.price=+e.target.value;renderPrice();};
+$$(".tab").forEach(t=>t.onclick=()=>{$$(".tab").forEach(x=>x.classList.remove("on"));t.classList.add("on");
+  $("#poolBlk").classList.toggle("hideblk",t.dataset.tab!=="pool");$("#shopBlk").classList.toggle("hideblk",t.dataset.tab!=="shop");});
+$$(".view").forEach(v=>v.onclick=()=>switchView(v.dataset.view));
+$("#hSeed").onclick=()=>{try{navigator.clipboard.writeText(G.seed);toast("Seed copied: "+G.seed);}catch(e){}};
+$("#saveBtn").onclick=saveGame;$("#loadBtn").onclick=loadGame;$("#newBtn").onclick=openNew;
+
+/* ---------- company / equity / fundraise ---------- */
+const COFOUNDER_OPTIONS=[
+  {name:"Priya Rao",type:"Technical",equity:0.33,focus:5,domain:"ENGINEERING",cap:18,role:"Technical Cofounder",perk:"+5 focus/mo · serious engineering throughput"},
+  {name:"Sam Olsen",type:"Commercial",equity:0.30,focus:5,domain:"SALES",cap:42,role:"Commercial Cofounder",brand:5,perk:"+5 focus/mo · sales firepower & brand"},
+  {name:"Dev Menon",type:"Operating",equity:0.25,focus:4,domain:"OPS",cap:24,role:"Operating Cofounder",perk:"+4 focus/mo · ops, finance & steadier morale"},
+];
+function renderCompany(){if(!$("#companyBody"))return;const val=G.valuation(),nw=G.netWorth(),fp=G.founderPct();
+  $("#coTag").textContent=G.rounds.length?(G.rounds.length+" round"+(G.rounds.length>1?"s":"")+" raised"):"bootstrapped";
+  const raiseLine=plan.raise?'<div class="rrow"><span class="k">Queued raise</span><span class="v" style="color:var(--cash)">'+fmt(plan.raise.amount)+' · '+(plan.raise.amount/(plan.raise.preMoney+plan.raise.amount)*100).toFixed(1)+'% <button class="mini" id="cancelRaise" style="flex:0 0 auto;padding:2px 9px;margin-left:8px">cancel</button></span></div>':'';
+  $("#companyBody").innerHTML=
+    '<div class="rrow"><span class="k">Valuation</span><span class="v">'+fmt(val)+'</span></div>'+
+    '<div class="rrow"><span class="k">Your stake</span><span class="v">'+(fp*100).toFixed(1)+'%</span></div>'+
+    '<div class="rrow"><span class="k">Your net worth</span><span class="v" style="color:var(--cash)">'+fmt(nw)+'</span></div>'+
+    '<div class="rrow"><span class="k">Cofounder</span><span class="v">'+(G.cofounder?(G.cofounder.name+' ('+G.cofounder.type+')'):'<span class="faint">none</span>')+'</span></div>'+
+    raiseLine+
+    '<div class="btns" style="margin-top:10px"><button class="mini" id="btnFund">Fundraise</button>'+(G.cofounder?'':'<button class="mini" id="btnCof">Add cofounder</button>')+'<button class="mini" id="btnEq">Cap table \u25b8</button></div>';
+  const fb=$("#btnFund");if(fb)fb.onclick=openFundraise;
+  const cb=$("#btnCof");if(cb)cb.onclick=openCofounder;
+  $("#btnEq").onclick=()=>switchView("equity");
+  const cr=$("#cancelRaise");if(cr)cr.onclick=()=>{plan.raise=null;renderAll();};}
+function renderEquity(){if(!$("#equityBody"))return;const val=G.valuation(),nw=G.netWorth();
+  $("#eqTag").textContent="valuation "+fmt(val);
+  const h4='font-family:var(--disp);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px';
+  const rows=G.cap.slice().sort((a,b)=>b.pct-a.pct).map(x=>'<div class="rrow"><span class="k">'+x.name+' <span class="faint">'+x.type+(x.month?(" \u00b7 m"+x.month):"")+'</span></span><span class="v">'+(x.pct*100).toFixed(1)+'% \u00b7 '+fmt(x.pct*val)+'</span></div>').join("");
+  const rounds=G.rounds.length?G.rounds.map(r=>'<div class="rrow"><span class="k">'+r.name+' <span class="faint">m'+r.month+'</span></span><span class="v">'+fmt(r.amount)+' @ '+fmt(r.preMoney)+' pre \u00b7 '+(r.dilution*100).toFixed(1)+'%</span></div>').join(""):'<div class="faint">No rounds raised yet.</div>';
+  $("#equityBody").innerHTML=
+    '<div class="metrics">'+
+      '<div class="metric"><div class="lbl">Company valuation</div><div class="val">'+fmtk(val)+'</div><div class="sub">ARR \u00d7 multiple</div></div>'+
+      '<div class="metric"><div class="lbl">Your stake</div><div class="val">'+(G.founderPct()*100).toFixed(1)+'%</div><div class="sub">'+G.founder+'</div></div>'+
+      '<div class="metric"><div class="lbl">Your net worth</div><div class="val good">'+fmtk(nw)+'</div><div class="sub">paper value</div></div>'+
+      '<div class="metric"><div class="lbl">Capital raised</div><div class="val">'+fmtk(G.rounds.reduce((a,r)=>a+r.amount,0))+'</div><div class="sub">'+G.rounds.length+' round(s)</div></div>'+
+    '</div>'+
+    '<h4 style="'+h4+'">Cap table</h4>'+rows+
+    '<h4 style="'+h4+'">Round history</h4>'+rounds+
+    '<div class="btns" style="margin-top:14px"><button class="mini" id="eqFund">Fundraise</button>'+(G.cofounder?'':'<button class="mini" id="eqCof">Add cofounder</button>')+'</div>'+
+    '<div class="hint">Net worth is the paper value of your stake at the current valuation \u2014 illiquid until an exit. Every round (and the cofounder grant) dilutes all existing holders; raising more buys runway at the cost of ownership.</div>';
+  const a=$("#eqFund");if(a)a.onclick=openFundraise;const b=$("#eqCof");if(b)b.onclick=openCofounder;}
+function openFundraise(){const pre=G.offeredPreMoney();const minA=Math.max(10000,Math.round(pre*0.08)),maxA=Math.max(minA+10000,Math.round(pre*0.6));
+  let amt=plan.raise?clamp(plan.raise.amount,minA,maxA):Math.round(pre*0.2);
+  const hot=G.market>=58?"hot":(G.market<=42?"cool":"steady");const step=pre>=2000000?25000:(pre>=500000?10000:5000);
+  $("#fundModal").innerHTML='<div class="sev Inbox">'+G.roundName()+'</div><h2>Raise a round</h2>'+
+    '<p>Investors price you off traction and the market. More cash means more dilution. The round closes when you start the month.</p>'+
+    '<div class="rrow"><span class="k">Pre-money valuation</span><span class="v">'+fmt(pre)+' <span class="faint">('+hot+' market)</span></span></div>'+
+    '<div class="field" style="margin-top:12px"><label>Raise</label><input type="range" id="fundSl" min="'+minA+'" max="'+maxA+'" step="'+step+'" value="'+amt+'"><span class="amt" id="fundAmt">'+fmt(amt)+'</span></div>'+
+    '<div class="rrow"><span class="k">New investor takes</span><span class="v" id="fundDil"></span></div>'+
+    '<div class="rrow"><span class="k">Post-money</span><span class="v" id="fundPost"></span></div>'+
+    '<div class="rrow"><span class="k">Your stake after</span><span class="v" id="fundStake"></span></div>'+
+    '<div class="rrow"><span class="k">Your net worth after</span><span class="v" id="fundNw" style="color:var(--cash)"></span></div>'+
+    '<div class="rrow"><span class="k">Runway added</span><span class="v" id="fundRun"></span></div>'+
+    '<div class="btnrow" style="margin-top:14px"><button class="btn" id="fundCancel">Cancel</button><button class="btn primary" id="fundGo">Queue '+G.roundName()+'</button></div>';
+  const upd=a=>{amt=a;const d=a/(pre+a),post=pre+a,fpAfter=G.founderPct()*(1-d),nwAfter=Math.round(fpAfter*post);
+    $("#fundAmt").textContent=fmt(a);$("#fundDil").textContent=(d*100).toFixed(1)+"%";$("#fundPost").textContent=fmt(post);
+    $("#fundStake").textContent=(G.founderPct()*100).toFixed(1)+"% \u2192 "+(fpAfter*100).toFixed(1)+"%";
+    $("#fundNw").textContent=fmt(nwAfter);
+    $("#fundRun").textContent=G.net_pl<0?("~"+Math.round(a/Math.max(1,-G.net_pl))+" months"):"already profitable";};
+  upd(amt);$("#fundSl").oninput=e=>upd(+e.target.value);
+  $("#fundScrim").classList.add("on");
+  $("#fundCancel").onclick=()=>$("#fundScrim").classList.remove("on");
+  $("#fundGo").onclick=()=>{plan.raise={amount:amt,preMoney:pre,name:G.roundName()};$("#fundScrim").classList.remove("on");renderAll();toast(G.roundName()+" queued \u2014 closes when you start the month");};}
+function openCofounder(){if(G.cofounder){toast("You already have a cofounder");return;}
+  $("#cofModal").innerHTML='<div class="sev Inbox">Founding team</div><h2>Bring on a cofounder</h2>'+
+    '<p>A cofounder permanently lifts your monthly focus and pulls real weight in their domain \u2014 in exchange for equity. This dilutes everyone and can\u2019t be undone.</p>'+
+    COFOUNDER_OPTIONS.map((o,i)=>'<button class="choice" data-cof="'+i+'">'+o.name+' \u2014 '+o.type+' cofounder <span style="float:right;color:var(--bad)">'+(o.equity*100).toFixed(0)+'% equity</span><span class="ef">'+o.perk+'</span></button>').join("")+
+    '<div class="btnrow" style="margin-top:6px"><button class="btn" id="cofCancel">Maybe later</button></div>'+
+    '<div class="hint">Your stake today: '+(G.founderPct()*100).toFixed(1)+'%. A 30% grant would leave you around '+(G.founderPct()*0.7*100).toFixed(0)+'%.</div>';
+  $("#cofScrim").classList.add("on");
+  $$("#cofModal [data-cof]").forEach(b=>b.onclick=()=>{const o=COFOUNDER_OPTIONS[+b.dataset.cof];G.addCofounder(o);$("#cofScrim").classList.remove("on");renderAll();autosave();toast(o.name+" joined as "+o.type+" cofounder");});
+  $("#cofCancel").onclick=()=>$("#cofScrim").classList.remove("on");}
+
+/* ---------- boot ---------- */
+loadPrefs();
+(function boot(){const raw=Store.get(SAVE_KEY);
+  if(raw){try{G=Game.fromJSON(JSON.parse(raw));plan=freshPlan();$("#hSeed").innerHTML='seed <b>'+G.seed+'</b>';
+    if(G.history.length)G.history.forEach(renderLog);renderAll();return;}catch(e){}}
+  startGame(42,"standard","Acme","You",48,"b2b");
+})();
+</script>
+</body>
+</html>

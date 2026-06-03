@@ -1,0 +1,10 @@
+{
+  "name": "startup-sim",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Startup Simulator — a turn-based founder strategy game (self-contained, no build step).",
+  "scripts": {
+    "dev": "npx --yes serve .",
+    "start": "npx --yes serve ."
+  }
+}
